@@ -1,7 +1,7 @@
 {
-  "name": "Administrasi Guru",
-  "short_name": "Admin Guru",
-  "description": "Aplikasi Administrasi Guru Offline (Absensi, Jurnal, Penilaian & Jadwal)",
+  "name": "SiAjar KM - Administrasi Guru",
+  "short_name": "SiAjar KM",
+  "description": "Sistem Administrasi & Jurnal Mengajar Kurikulum Merdeka (Offline)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f4f7fb",
