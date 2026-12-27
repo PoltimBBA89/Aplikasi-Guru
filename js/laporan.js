@@ -1,5 +1,5 @@
 // js/laporan.js
-// Logika untuk Pratinjau & Cetak Laporan (Jurnal Mengajar & Rekap Kehadiran Siswa)
+// Logika Pratinjau & Cetak Laporan (Jurnal Mengajar, Rekap Kehadiran, & Jurnal Kegiatan Harian ASN)
 
 async function initHalamanLaporan() {
     const allKelas = await db.kelas.toArray();
@@ -34,11 +34,26 @@ async function initHalamanLaporan() {
 function toggleOpsiFotoLaporan() {
     const jenis = document.getElementById('lap-jenis')?.value;
     const wrapFoto = document.getElementById('wrap-opsi-foto-laporan');
-    if (!wrapFoto) return;
-    if (jenis === 'jurnal') {
-        wrapFoto.classList.remove('d-none');
-    } else {
-        wrapFoto.classList.add('d-none');
+    const wrapKelas = document.getElementById('wrap-lap-kelas');
+    const wrapMapel = document.getElementById('wrap-lap-mapel');
+
+    if (wrapFoto) {
+        if (jenis === 'jurnal' || jenis === 'asn') {
+            wrapFoto.classList.remove('d-none');
+        } else {
+            wrapFoto.classList.add('d-none');
+        }
+    }
+
+    // Jika laporan ASN, sembunyikan filter Kelas & Mapel karena tidak diperlukan
+    if (wrapKelas && wrapMapel) {
+        if (jenis === 'asn') {
+            wrapKelas.classList.add('d-none');
+            wrapMapel.classList.add('d-none');
+        } else {
+            wrapKelas.classList.remove('d-none');
+            wrapMapel.classList.remove('d-none');
+        }
     }
 }
 
@@ -53,7 +68,17 @@ function getLabelPeriode(tglMulai, tglSelesai) {
     if (tglMulai && tglSelesai) return `${formatTanggalIndo(tglMulai)} s.d. ${formatTanggalIndo(tglSelesai)}`;
     if (tglMulai) return `Mulai ${formatTanggalIndo(tglMulai)}`;
     if (tglSelesai) return `Sampai ${formatTanggalIndo(tglSelesai)}`;
-    return 'Semua Pertemuan';
+    return 'Semua Periode';
+}
+
+function getLabelBulanTahun(tglMulai, tglSelesai) {
+    const ref = tglMulai || tglSelesai;
+    if (!ref) {
+        return new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+    const d = new Date(ref + 'T00:00:00');
+    if (isNaN(d.getTime())) return getLabelPeriode(tglMulai, tglSelesai);
+    return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 }
 
 // Membuat tampilan pratinjau laporan di dalam area #print-area
@@ -68,15 +93,12 @@ async function tampilkanPratinjauLaporan() {
     const previewCard = document.getElementById('laporan-preview-card');
     const printArea = document.getElementById('print-area');
 
-    if (!idKelas || !idMapel) {
+    if (jenis !== 'asn' && (!idKelas || !idMapel)) {
         alert('Pilih Kelas dan Mata Pelajaran terlebih dahulu!');
         return;
     }
 
     const profil = (await db.pengaturan.get('profil')) || {};
-    const kelasObj = await db.kelas.get(idKelas);
-    const mapelObj = await db.mapel.get(idMapel);
-
     const namaSekolah = profil.nama_sekolah || 'Sekolah';
     const namaGuru = profil.nama_guru || '-';
     const nipGuru = profil.nip_guru || '-';
@@ -85,19 +107,7 @@ async function tampilkanPratinjauLaporan() {
     const pangkatKS = profil.pangkat_ks || '';
     const ta = profil.tahun_ajaran || '-';
     const semester = profil.semester || '-';
-    const namaKelas = kelasObj ? kelasObj.nama_kelas : '-';
-    const namaMapel = mapelObj ? mapelObj.nama_mapel : '-';
     const periodeLabel = getLabelPeriode(tglMulai, tglSelesai);
-
-    // Filter jurnal berdasarkan kelas, mapel, dan rentang tanggal
-    let jurnalList = (await db.jurnal.where('id_kelas').equals(idKelas).toArray())
-        .filter(j => j.id_mapel === idMapel);
-
-    if (tglMulai) jurnalList = jurnalList.filter(j => j.tanggal >= tglMulai);
-    if (tglSelesai) jurnalList = jurnalList.filter(j => j.tanggal <= tglSelesai);
-
-    // Urutkan kronologis (lama ke baru)
-    jurnalList.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || a.id - b.id);
 
     const tglCetak = new Date().toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -125,9 +135,107 @@ async function tampilkanPratinjauLaporan() {
         </div>
     `;
 
-    // Hapus class orientasi lama, lalu sesuaikan dengan jenis laporan
     document.body.classList.remove('print-landscape', 'print-portrait');
 
+    // === 1. LAPORAN JURNAL KEGIATAN HARIAN ASN ===
+    if (jenis === 'asn') {
+        document.body.classList.add('print-landscape');
+
+        let listAsn = await db.kegiatan_asn.toArray();
+        if (tglMulai) listAsn = listAsn.filter(k => k.tanggal >= tglMulai);
+        if (tglSelesai) listAsn = listAsn.filter(k => k.tanggal <= tglSelesai);
+
+        // Urutkan kronologis
+        listAsn.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || (a.waktu_mulai || '').localeCompare(b.waktu_mulai || '') || a.id - b.id);
+
+        const labelPeriodeASN = (tglMulai && tglSelesai && tglMulai.slice(0, 7) !== tglSelesai.slice(0, 7))
+            ? periodeLabel
+            : getLabelBulanTahun(tglMulai, tglSelesai);
+
+        let rowsHtml = '';
+        if (listAsn.length === 0) {
+            rowsHtml = `<tr><td colspan="${sertakanFoto ? 9 : 8}" class="text-center text-muted py-3">Tidak ada catatan kegiatan ASN pada periode ini.</td></tr>`;
+        } else {
+            rowsHtml = listAsn.map((k, idx) => {
+                const hariTgl = formatHariTanggalIndo(k.tanggal);
+                const waktu = `${k.waktu_mulai || '-'} - ${k.waktu_selesai || '-'}`;
+                const fotoTd = sertakanFoto
+                    ? `<td class="text-center">${k.dokumentasi ? `<img src="${k.dokumentasi}" style="max-width:105px; max-height:70px; object-fit:cover; border-radius:3px;">` : '-'}</td>`
+                    : '';
+                return `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td class="text-center">${hariTgl}</td>
+                        <td class="text-center text-nowrap">${waktu}</td>
+                        <td>${k.tempat || '-'}</td>
+                        <td>${k.uraian || '-'}</td>
+                        <td>${k.hasil || '-'}</td>
+                        <td>${k.refleksi || '-'}</td>
+                        <td>${k.tindak_lanjut || '-'}</td>
+                        ${fotoTd}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        printArea.innerHTML = `
+            <div class="text-center mb-2">
+                <h5 class="fw-bold mb-0 text-uppercase" style="letter-spacing: 0.3px;">Jurnal Kegiatan Harian Aparatur Sipil Negara (ASN)</h5>
+                <div class="fw-semibold small text-uppercase">Lingkup Dinas Pendidikan dan Kebudayaan Prov. Sulawesi Tenggara</div>
+            </div>
+            <table class="table table-borderless table-sm mx-auto mb-2" style="font-size: 12px; max-width: 460px;">
+                <tr>
+                    <td style="width: 145px;">Satuan Pendidikan</td><td style="width: 10px;">:</td><td>${namaSekolah}</td>
+                </tr>
+                <tr>
+                    <td class="align-top">Nama ASN (Guru)</td><td class="align-top">:</td>
+                    <td>
+                        <div class="fw-bold">${namaGuru}</div>
+                        <div>NIP. ${nipGuru}</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Periode</td><td>:</td><td>${labelPeriodeASN}</td>
+                </tr>
+            </table>
+            <table class="table table-bordered table-sm align-middle" style="font-size: 11px; border-color: #333;">
+                <thead class="text-center align-middle" style="background-color: #f8cbad;">
+                    <tr>
+                        <th style="width: 30px;">No</th>
+                        <th style="width: 105px;">Hari,<br>Tanggal</th>
+                        <th style="width: 85px;">Waktu<br>(WITA)</th>
+                        <th style="width: 95px;">Tempat<br>Kegiatan</th>
+                        <th>Uraian Kegiatan</th>
+                        <th>Catatan/<br>Hasil Kegiatan</th>
+                        <th>Refleksi</th>
+                        <th>Tindak Lanjut</th>
+                        ${sertakanFoto ? '<th style="width: 120px;">Dokumentasi<br>Kegiatan</th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+            ${blokTandaTangan}
+        `;
+
+        previewCard.classList.remove('d-none');
+        previewCard.scrollIntoView({ behavior: 'smooth' });
+        return;
+    }
+
+    // Filter jurnal mengajar berdasarkan kelas, mapel, dan rentang tanggal
+    const kelasObj = await db.kelas.get(idKelas);
+    const mapelObj = await db.mapel.get(idMapel);
+    const namaKelas = kelasObj ? kelasObj.nama_kelas : '-';
+    const namaMapel = mapelObj ? mapelObj.nama_mapel : '-';
+
+    let jurnalList = (await db.jurnal.where('id_kelas').equals(idKelas).toArray())
+        .filter(j => j.id_mapel === idMapel);
+
+    if (tglMulai) jurnalList = jurnalList.filter(j => j.tanggal >= tglMulai);
+    if (tglSelesai) jurnalList = jurnalList.filter(j => j.tanggal <= tglSelesai);
+    jurnalList.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || a.id - b.id);
+
+    // === 2. LAPORAN JURNAL MENGAJAR GURU ===
     if (jenis === 'jurnal') {
         document.body.classList.add('print-landscape');
         const allAbsen = await db.absensi.toArray();
@@ -197,7 +305,7 @@ async function tampilkanPratinjauLaporan() {
             ${blokTandaTangan}
         `;
     } else {
-        // Rekap Kehadiran Siswa (Portrait) dengan kolom Jml Pertemuan
+        // === 3. REKAPITULASI KEHADIRAN SISWA (Portrait) ===
         document.body.classList.add('print-portrait');
 
         let siswaList = await db.siswa.where('id_kelas').equals(idKelas).toArray();

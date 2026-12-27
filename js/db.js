@@ -1,59 +1,48 @@
 // js/db.js
-// Inisialisasi Database Lokal IndexedDB menggunakan Dexie.js
+// Skema Database Lokal IndexedDB menggunakan Dexie.js
 
-const db = new Dexie('AdminGuruDB');
+const db = new Dexie('SiAjarKM_DB');
 
-// Definisi skema tabel (versi 1)
+// Versi 1: Skema awal
 db.version(1).stores({
-    // Data tunggal profil guru & sekolah (key: 'profil')
     pengaturan: 'key',
-    
-    // Data Master
     kelas: '++id, nama_kelas, tingkat',
     mapel: '++id, nama_mapel, kode_mapel',
-    siswa: '++id, nis, nisn, nama_siswa, jenis_kelamin, id_kelas',
-    
-    // Jadwal Mengajar
-    jadwal: '++id, hari, jam_ke, jam_mulai, jam_selesai, id_kelas, id_mapel',
-    
-    // Jurnal & Absensi (terhubung lewat id_jurnal)
-    jurnal: '++id, tanggal, id_jadwal, id_kelas, id_mapel, materi, status_pelaksanaan',
-    absensi: '++id, id_jurnal, tanggal, id_kelas, id_siswa, status, keterangan',
-    
-    // Penilaian (Formatif, Sumatif, SAS)
-    komponen_nilai: '++id, id_kelas, id_mapel, kategori, judul, bobot, tanggal',
-    nilai_siswa: '++id, id_komponen, id_siswa, skor',
-    
-    // Administrasi Pembelajaran (ATP, Modul Ajar, Prota, Prosem, dll.)
-    dokumen: '++id, kategori, judul, id_mapel, tautan, tanggal_simpan'
+    siswa: '++id, id_kelas, nama_siswa, nis, nisn',
+    jadwal: '++id, hari, id_kelas, id_mapel',
+    jurnal: '++id, tanggal, id_kelas, id_mapel',
+    absensi: '++id, id_jurnal, id_kelas, id_siswa, status',
+    komponen_nilai: '++id, id_kelas, id_mapel, kategori, tanggal',
+    nilai: '++id, id_komponen, id_siswa, id_kelas, id_mapel',
+    dokumen: '++id, kategori, id_mapel, judul'
 });
 
-// Fungsi inisialisasi data awal (Default) jika aplikasi baru pertama kali dibuka
-async function initDatabase() {
-    try {
-        // Meminta izin Persistent Storage agar browser HP tidak menghapus data otomatis
-        if (navigator.storage && navigator.storage.persist) {
-            const isPersisted = await navigator.storage.persist();
-            console.log(`Status penyimpanan permanen (Persistent Storage): ${isPersisted ? 'Aktif' : 'Belum aktif'}`);
-        }
+// Versi 2: Tambah tabel kegiatan_asn (tanpa menghapus data versi 1)
+db.version(2).stores({
+    pengaturan: 'key',
+    kelas: '++id, nama_kelas, tingkat',
+    mapel: '++id, nama_mapel, kode_mapel',
+    siswa: '++id, id_kelas, nama_siswa, nis, nisn',
+    jadwal: '++id, hari, id_kelas, id_mapel',
+    jurnal: '++id, tanggal, id_kelas, id_mapel',
+    absensi: '++id, id_jurnal, id_kelas, id_siswa, status',
+    komponen_nilai: '++id, id_kelas, id_mapel, kategori, tanggal',
+    nilai: '++id, id_komponen, id_siswa, id_kelas, id_mapel',
+    dokumen: '++id, kategori, id_mapel, judul',
+    kegiatan_asn: '++id, tanggal, waktu_mulai, waktu_selesai, tempat'
+});
 
-        // Cek apakah profil default sudah ada
-        const profil = await db.pengaturan.get('profil');
-        if (!profil) {
-            await db.pengaturan.put({
-                key: 'profil',
-                nama_sekolah: 'Nama Sekolah Anda',
-                nama_guru: 'Nama Guru, S.Pd.',
-                nip_guru: '-',
-                tahun_ajaran: '2026/2027',
-                semester: 'Ganjil'
-            });
-            console.log('Profil awal berhasil dibuat.');
-        }
-    } catch (error) {
-        console.error('Gagal menginisialisasi database:', error);
-    }
-}
-
-// Jalankan inisialisasi saat file dimuat
-initDatabase();
+// Inisialisasi profil awal jika belum ada
+db.on('populate', () => {
+    db.pengaturan.put({
+        key: 'profil',
+        nama_sekolah: 'SMA Negeri 10 Bombana',
+        nama_guru: 'Nama Guru, S.Pd.',
+        nip_guru: '-',
+        nama_ks: '',
+        nip_ks: '',
+        pangkat_ks: '',
+        tahun_ajaran: '2026/2027',
+        semester: 'Ganjil'
+    });
+});
