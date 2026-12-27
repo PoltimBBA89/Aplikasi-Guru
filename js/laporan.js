@@ -1,0 +1,317 @@
+// js/laporan.js
+// Logika untuk Pratinjau & Cetak Laporan (Jurnal Mengajar & Rekap Kehadiran Siswa)
+
+async function initHalamanLaporan() {
+    const allKelas = await db.kelas.toArray();
+    const allMapel = await db.mapel.toArray();
+
+    const optKelas = allKelas.length
+        ? allKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('')
+        : `<option value="">-- Buat kelas dulu --</option>`;
+
+    const optMapel = allMapel.length
+        ? allMapel.map(m => `<option value="${m.id}">${m.nama_mapel}</option>`).join('')
+        : `<option value="">-- Buat mapel dulu --</option>`;
+
+    const selKelas = document.getElementById('lap-kelas');
+    const selMapel = document.getElementById('lap-mapel');
+
+    if (selKelas) {
+        const val = selKelas.value;
+        selKelas.innerHTML = optKelas;
+        if (val && allKelas.some(k => String(k.id) === val)) selKelas.value = val;
+    }
+
+    if (selMapel) {
+        const val = selMapel.value;
+        selMapel.innerHTML = optMapel;
+        if (val && allMapel.some(m => String(m.id) === val)) selMapel.value = val;
+    }
+
+    toggleOpsiFotoLaporan();
+}
+
+function toggleOpsiFotoLaporan() {
+    const jenis = document.getElementById('lap-jenis')?.value;
+    const wrapFoto = document.getElementById('wrap-opsi-foto-laporan');
+    if (!wrapFoto) return;
+    if (jenis === 'jurnal') {
+        wrapFoto.classList.remove('d-none');
+    } else {
+        wrapFoto.classList.add('d-none');
+    }
+}
+
+function formatTanggalIndo(tglStr) {
+    if (!tglStr) return '-';
+    const parts = tglStr.split('-');
+    if (parts.length !== 3) return tglStr;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function getLabelPeriode(tglMulai, tglSelesai) {
+    if (tglMulai && tglSelesai) return `${formatTanggalIndo(tglMulai)} s.d. ${formatTanggalIndo(tglSelesai)}`;
+    if (tglMulai) return `Mulai ${formatTanggalIndo(tglMulai)}`;
+    if (tglSelesai) return `Sampai ${formatTanggalIndo(tglSelesai)}`;
+    return 'Semua Pertemuan';
+}
+
+// Membuat tampilan pratinjau laporan di dalam area #print-area
+async function tampilkanPratinjauLaporan() {
+    const jenis = document.getElementById('lap-jenis').value;
+    const idKelas = Number(document.getElementById('lap-kelas').value);
+    const idMapel = Number(document.getElementById('lap-mapel').value);
+    const tglMulai = document.getElementById('lap-mulai').value;
+    const tglSelesai = document.getElementById('lap-selesai').value;
+    const sertakanFoto = document.getElementById('lap-sertakan-foto').checked;
+
+    const previewCard = document.getElementById('laporan-preview-card');
+    const printArea = document.getElementById('print-area');
+
+    if (!idKelas || !idMapel) {
+        alert('Pilih Kelas dan Mata Pelajaran terlebih dahulu!');
+        return;
+    }
+
+    const profil = (await db.pengaturan.get('profil')) || {};
+    const kelasObj = await db.kelas.get(idKelas);
+    const mapelObj = await db.mapel.get(idMapel);
+
+    const namaSekolah = profil.nama_sekolah || 'Sekolah';
+    const namaGuru = profil.nama_guru || '-';
+    const nipGuru = profil.nip_guru || '-';
+    const namaKS = profil.nama_ks || '___________________________';
+    const nipKS = profil.nip_ks || '______________________';
+    const pangkatKS = profil.pangkat_ks || '';
+    const ta = profil.tahun_ajaran || '-';
+    const semester = profil.semester || '-';
+    const namaKelas = kelasObj ? kelasObj.nama_kelas : '-';
+    const namaMapel = mapelObj ? mapelObj.nama_mapel : '-';
+    const periodeLabel = getLabelPeriode(tglMulai, tglSelesai);
+
+    // Filter jurnal berdasarkan kelas, mapel, dan rentang tanggal
+    let jurnalList = (await db.jurnal.where('id_kelas').equals(idKelas).toArray())
+        .filter(j => j.id_mapel === idMapel);
+
+    if (tglMulai) jurnalList = jurnalList.filter(j => j.tanggal >= tglMulai);
+    if (tglSelesai) jurnalList = jurnalList.filter(j => j.tanggal <= tglSelesai);
+
+    // Urutkan kronologis (lama ke baru)
+    jurnalList.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || a.id - b.id);
+
+    const tglCetak = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
+
+    const blokTandaTangan = `
+        <div class="row mt-4 pt-2" style="font-size: 12px; page-break-inside: avoid;">
+            <div class="col-6 text-center">
+                <div>Mengetahui,</div>
+                <div>Kepala Sekolah</div>
+                <div style="height: 55px;"></div>
+                <div class="fw-bold ${profil.nama_ks ? 'text-decoration-underline' : ''}">${namaKS}</div>
+                ${pangkatKS ? `<div>${pangkatKS}</div>` : ''}
+                <div>NIP. ${nipKS}</div>
+            </div>
+            <div class="col-6 text-center">
+                <div>${tglCetak}</div>
+                <div>Guru Mata Pelajaran</div>
+                <div style="height: 55px;"></div>
+                <div class="fw-bold text-decoration-underline">${namaGuru}</div>
+                <div>NIP. ${nipGuru}</div>
+            </div>
+        </div>
+    `;
+
+    // Hapus class orientasi lama, lalu sesuaikan dengan jenis laporan
+    document.body.classList.remove('print-landscape', 'print-portrait');
+
+    if (jenis === 'jurnal') {
+        document.body.classList.add('print-landscape');
+        const allAbsen = await db.absensi.toArray();
+        const rekapMap = {};
+        allAbsen.forEach(a => {
+            if (!rekapMap[a.id_jurnal]) rekapMap[a.id_jurnal] = { H: 0, S: 0, I: 0, A: 0 };
+            if (rekapMap[a.id_jurnal][a.status] !== undefined) {
+                rekapMap[a.id_jurnal][a.status]++;
+            }
+        });
+
+        let rowsHtml = '';
+        if (jurnalList.length === 0) {
+            rowsHtml = `<tr><td colspan="${sertakanFoto ? 6 : 5}" class="text-center text-muted py-3">Tidak ada data jurnal pada periode ini.</td></tr>`;
+        } else {
+            rowsHtml = jurnalList.map((j, idx) => {
+                const r = rekapMap[j.id] || { H: 0, S: 0, I: 0, A: 0 };
+                const statusCatatan = `<div><b>${j.status_pelaksanaan}</b></div>${j.catatan ? `<div class="small text-muted">${j.catatan}</div>` : ''}`;
+                const fotoTd = sertakanFoto
+                    ? `<td class="text-center">${j.dokumentasi ? `<img src="${j.dokumentasi}" style="max-width:95px; max-height:65px; object-fit:cover; border-radius:4px;">` : '-'}</td>`
+                    : '';
+                return `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td class="text-center text-nowrap">${formatTanggalIndo(j.tanggal)}</td>
+                        <td>${j.materi}</td>
+                        <td class="text-center text-nowrap">H:${r.H} | S:${r.S} | I:${r.I} | A:${r.A}</td>
+                        <td>${statusCatatan}</td>
+                        ${fotoTd}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        printArea.innerHTML = `
+            <div class="text-center mb-3 border-bottom border-2 border-dark pb-2">
+                <h5 class="fw-bold mb-0 text-uppercase">Jurnal Mengajar Guru</h5>
+                <div class="fw-semibold">${namaSekolah}</div>
+            </div>
+            <table class="table table-borderless table-sm mb-2" style="font-size: 12px;">
+                <tr>
+                    <td style="width: 140px;">Nama Guru</td><td style="width: 10px;">:</td><td><b>${namaGuru}</b></td>
+                    <td style="width: 130px;">Mata Pelajaran</td><td style="width: 10px;">:</td><td><b>${namaMapel}</b></td>
+                </tr>
+                <tr>
+                    <td>NIP / NUPTK</td><td>:</td><td>${nipGuru}</td>
+                    <td>Kelas</td><td>:</td><td><b>${namaKelas}</b></td>
+                </tr>
+                <tr>
+                    <td>TA / Semester</td><td>:</td><td>${ta} / ${semester}</td>
+                    <td>Periode</td><td>:</td><td>${periodeLabel} (${jurnalList.length} Pertemuan)</td>
+                </tr>
+            </table>
+            <table class="table table-bordered table-sm align-middle" style="font-size: 11.5px; border-color: #333;">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th style="width: 35px;">No</th>
+                        <th style="width: 90px;">Tanggal</th>
+                        <th>Materi / Tujuan Pembelajaran</th>
+                        <th style="width: 135px;">Kehadiran (H/S/I/A)</th>
+                        <th style="width: 150px;">Status & Catatan</th>
+                        ${sertakanFoto ? '<th style="width: 110px;">Dokumentasi</th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+            ${blokTandaTangan}
+        `;
+    } else {
+        // Rekap Kehadiran Siswa (Portrait) dengan kolom Jml Pertemuan
+        document.body.classList.add('print-portrait');
+
+        let siswaList = await db.siswa.where('id_kelas').equals(idKelas).toArray();
+        siswaList.sort((a, b) => a.nama_siswa.localeCompare(b.nama_siswa));
+
+        const totalPertemuan = jurnalList.length;
+        const idJurnalSet = new Set(jurnalList.map(j => j.id));
+
+        const allAbsen = await db.absensi.where('id_kelas').equals(idKelas).toArray();
+        const absenRelevan = allAbsen.filter(a => idJurnalSet.has(a.id_jurnal));
+
+        const rekapSiswa = {};
+        siswaList.forEach(s => {
+            rekapSiswa[s.id] = { H: 0, S: 0, I: 0, A: 0 };
+        });
+
+        absenRelevan.forEach(a => {
+            if (rekapSiswa[a.id_siswa] && rekapSiswa[a.id_siswa][a.status] !== undefined) {
+                rekapSiswa[a.id_siswa][a.status]++;
+            }
+        });
+
+        let totalH = 0, totalS = 0, totalI = 0, totalA = 0, sumPersen = 0;
+
+        let rowsHtml = '';
+        if (siswaList.length === 0) {
+            rowsHtml = `<tr><td colspan="10" class="text-center text-muted py-3">Belum ada data siswa di kelas ini.</td></tr>`;
+        } else {
+            rowsHtml = siswaList.map((s, idx) => {
+                const r = rekapSiswa[s.id];
+                const persen = totalPertemuan > 0 ? Math.round((r.H / totalPertemuan) * 100) : 0;
+                totalH += r.H;
+                totalS += r.S;
+                totalI += r.I;
+                totalA += r.A;
+                sumPersen += persen;
+
+                return `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td class="text-center text-nowrap">${s.nis || s.nisn || '-'}</td>
+                        <td>${s.nama_siswa}</td>
+                        <td class="text-center">${s.jenis_kelamin || '-'}</td>
+                        <td class="text-center fw-semibold">${totalPertemuan}</td>
+                        <td class="text-center">${r.H}</td>
+                        <td class="text-center">${r.S}</td>
+                        <td class="text-center">${r.I}</td>
+                        <td class="text-center">${r.A}</td>
+                        <td class="text-center fw-bold">${totalPertemuan > 0 ? persen + '%' : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const rataPersenKelas = totalPertemuan > 0 ? Math.round(sumPersen / siswaList.length) + '%' : '-';
+            rowsHtml += `
+                <tr class="table-light fw-bold">
+                    <td colspan="4" class="text-end">Total / Rata-rata Kelas</td>
+                    <td class="text-center">${totalPertemuan}</td>
+                    <td class="text-center">${totalH}</td>
+                    <td class="text-center">${totalS}</td>
+                    <td class="text-center">${totalI}</td>
+                    <td class="text-center">${totalA}</td>
+                    <td class="text-center">${rataPersenKelas}</td>
+                </tr>
+            `;
+        }
+
+        printArea.innerHTML = `
+            <div class="text-center mb-3 border-bottom border-2 border-dark pb-2">
+                <h5 class="fw-bold mb-0 text-uppercase">Rekapitulasi Kehadiran Siswa</h5>
+                <div class="fw-semibold">${namaSekolah}</div>
+            </div>
+            <table class="table table-borderless table-sm mb-2" style="font-size: 12px;">
+                <tr>
+                    <td style="width: 130px;">Mata Pelajaran</td><td style="width: 10px;">:</td><td><b>${namaMapel}</b></td>
+                    <td style="width: 130px;">TA / Semester</td><td style="width: 10px;">:</td><td>${ta} / ${semester}</td>
+                </tr>
+                <tr>
+                    <td>Kelas</td><td>:</td><td><b>${namaKelas}</b></td>
+                    <td>Periode</td><td>:</td><td>${periodeLabel}</td>
+                </tr>
+                <tr>
+                    <td>Guru Pengampu</td><td>:</td><td>${namaGuru}</td>
+                    <td>Total Pertemuan</td><td>:</td><td><b>${totalPertemuan} Pertemuan</b></td>
+                </tr>
+            </table>
+            <table class="table table-bordered table-sm align-middle" style="font-size: 11.5px; border-color: #333;">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th style="width: 34px;">No</th>
+                        <th style="width: 100px;">NISN/NIS</th>
+                        <th>Nama Siswa</th>
+                        <th style="width: 40px;">L/P</th>
+                        <th style="width: 70px;">Jml<br>Pertemuan</th>
+                        <th style="width: 36px;">H</th>
+                        <th style="width: 36px;">S</th>
+                        <th style="width: 36px;">I</th>
+                        <th style="width: 36px;">A</th>
+                        <th style="width: 65px;">% Hadir</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="small text-muted mb-2" style="font-size: 10.5px;">
+                Keterangan: <b>H</b> = Hadir, <b>S</b> = Sakit, <b>I</b> = Izin, <b>A</b> = Alpha. Persentase hadir dihitung dari (H ÷ Jml Pertemuan) × 100%.
+            </div>
+            ${blokTandaTangan}
+        `;
+    }
+
+    previewCard.classList.remove('d-none');
+    previewCard.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cetakLaporan() {
+    window.print();
+}

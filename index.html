@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.json">
+    <title>Administrasi Guru</title>
+
+    <!-- Bootstrap 5 CSS (via CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-blue: #1d4ed8;
+            --light-blue: #eff6ff;
+            --bg-gray: #f4f7fb;
+        }
+
+        body {
+            background-color: var(--bg-gray);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            padding-top: 64px;     /* Ruang untuk header atas */
+            padding-bottom: 80px;  /* Ruang untuk navigasi bawah */
+            color: #1e293b;
+        }
+
+        /* Header Atas */
+        .app-header {
+            background: linear-gradient(135deg, #1e40af, #2563eb);
+            color: white;
+            height: 60px;
+            box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
+            z-index: 1030;
+        }
+
+        /* Kartu Statistik & Konten */
+        .app-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        /* Menu Navigasi Bawah (Bottom Navigation Bar) */
+        .bottom-nav {
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            height: 66px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+            z-index: 1030;
+        }
+
+        .nav-btn {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.7rem;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: none;
+            width: 20%;
+            padding: 6px 0;
+            transition: color 0.15s ease;
+        }
+
+        .nav-btn i {
+            font-size: 1.3rem;
+            margin-bottom: 2px;
+        }
+
+        .nav-btn.active {
+            color: var(--primary-blue);
+            font-weight: 600;
+        }
+
+        /* Sistem Pergantian Halaman (SPA) */
+        .page-section {
+            display: none;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Aturan Khusus Cetak / PDF (@media print) */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .app-header,
+            .bottom-nav,
+            .no-print,
+            #page-dasbor,
+            #page-nilai,
+            #page-data,
+            #page-pengaturan,
+            #jurnal-nav-tabs,
+            #tab-input-jurnal,
+            #tab-riwayat-jurnal,
+            #form-filter-laporan,
+            #laporan-preview-header {
+                display: none !important;
+            }
+            #page-jurnal,
+            #tab-laporan-jurnal,
+            #laporan-preview-card,
+            #print-area {
+                display: block !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            main.container-fluid {
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER ATAS -->
+    <header class="app-header fixed-top d-flex align-items-center justify-content-between px-3">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-journal-bookmark-fill fs-5"></i>
+            <div>
+                <h1 class="fs-6 fw-bold mb-0" id="header-title">Administrasi Guru</h1>
+                <small class="text-white-50 d-block" style="font-size: 0.7rem;" id="header-subtitle">Memuat data...</small>
+            </div>
+        </div>
+        <button class="btn btn-sm btn-light text-primary rounded-circle" onclick="switchPage('pengaturan', this)" title="Pengaturan">
+            <i class="bi bi-gear-fill"></i>
+        </button>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="container-fluid px-3 pt-2" style="max-width: 720px;">
+
+        <!-- 1. HALAMAN DASBOR -->
+        <section id="page-dasbor" class="page-section active">
+            <div class="app-card p-3 mb-3" style="background: #eff6ff; border-color: #bfdbfe;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-primary fw-semibold" id="dash-tanggal">Hari ini</small>
+                        <h2 class="fs-5 fw-bold text-dark mb-0" id="dash-nama-guru">Selamat Datang</h2>
+                        <small class="text-muted" id="dash-sekolah">-</small>
+                    </div>
+                    <i class="bi bi-person-badge text-primary fs-1 opacity-75"></i>
+                </div>
+            </div>
+
+            <!-- Ringkasan Angka -->
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="app-card p-3 d-flex align-items-center gap-2">
+                        <div class="stat-icon bg-primary-subtle text-primary">
+                            <i class="bi bi-building"></i>
+                        </div>
+                        <div>
+                            <div class="fs-5 fw-bold lh-1" id="stat-kelas">0</div>
+                            <small class="text-muted">Kelas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="app-card p-3 d-flex align-items-center gap-2">
+                        <div class="stat-icon bg-success-subtle text-success">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div>
+                            <div class="fs-5 fw-bold lh-1" id="stat-siswa">0</div>
+                            <small class="text-muted">Siswa</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="app-card p-3 d-flex align-items-center gap-2">
+                        <div class="stat-icon bg-warning-subtle text-warning">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                        <div>
+                            <div class="fs-5 fw-bold lh-1" id="stat-jadwal">0</div>
+                            <small class="text-muted">Jadwal</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="app-card p-3 d-flex align-items-center gap-2">
+                        <div class="stat-icon bg-info-subtle text-info">
+                            <i class="bi bi-journal-text"></i>
+                        </div>
+                        <div>
+                            <div class="fs-5 fw-bold lh-1" id="stat-jurnal">0</div>
+                            <small class="text-muted">Jurnal</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jadwal Hari Ini Otomatis -->
+            <div class="app-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-1"></i> Jadwal Hari Ini (<span id="dash-hari-ini">-</span>)</h6>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" onclick="bukaTabJadwal()">Kelola</button>
+                </div>
+                <div id="dash-jadwal-hari-ini"></div>
+            </div>
+        </section>
+
+        <!-- 2. HALAMAN ABSENSI, JURNAL & LAPORAN -->
+        <section id="page-jurnal" class="page-section">
+            <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" id="jurnal-nav-tabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active py-1 small" data-bs-toggle="pill" data-bs-target="#tab-input-jurnal">Input</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 small" data-bs-toggle="pill" data-bs-target="#tab-riwayat-jurnal" onclick="loadRiwayatJurnal()">Riwayat</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 small" data-bs-toggle="pill" data-bs-target="#tab-laporan-jurnal" onclick="initHalamanLaporan()">Laporan</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- TAB INPUT ABSEN & JURNAL -->
+                <div class="tab-pane fade show active" id="tab-input-jurnal">
+                    <form onsubmit="simpanJurnalDanAbsen(event)">
+                        <div class="app-card p-3 mb-3">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-journal-plus text-primary me-1"></i> Informasi Pertemuan</h6>
+                            <div class="row g-2 mb-2">
+                                <div class="col-12">
+                                    <label class="form-label small mb-0 text-muted">Tanggal</label>
+                                    <input type="date" id="jurnal-tanggal" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Kelas</label>
+                                    <select id="jurnal-kelas" class="form-select form-select-sm" onchange="muatSiswaUntukAbsen()" required></select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
+                                    <select id="jurnal-mapel" class="form-select form-select-sm" required></select>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Materi / Tujuan Pembelajaran</label>
+                                <textarea id="jurnal-materi" class="form-control form-control-sm" rows="2" placeholder="Tuliskan materi yang diajarkan..." required></textarea>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Status Pelaksanaan</label>
+                                    <select id="jurnal-status" class="form-select form-select-sm">
+                                        <option value="Terlaksana">Terlaksana</option>
+                                        <option value="Sebagian">Sebagian</option>
+                                        <option value="Ditunda">Ditunda</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Catatan (opsional)</label>
+                                    <input type="text" id="jurnal-catatan" class="form-control form-control-sm" placeholder="Kendala / info kelas">
+                                </div>
+                            </div>
+
+                            <!-- Input Dokumentasi Mengajar -->
+                            <div class="mt-2 pt-2 border-top">
+                                <label class="form-label small fw-semibold mb-1 text-primary">
+                                    <i class="bi bi-camera me-1"></i> Dokumentasi Mengajar (opsional)
+                                </label>
+                                <input type="file" id="jurnal-foto" class="form-control form-control-sm" accept="image/*" capture="environment" onchange="prosesFotoDokumentasi(event)">
+                                <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Foto otomatis dikompresi agar penyimpanan HP tetap ringan.</small>
+                                <div id="jurnal-foto-wrap" class="mt-2 position-relative d-none">
+                                    <img id="jurnal-foto-preview" src="" alt="Preview Dokumentasi" class="img-fluid rounded border w-100" style="max-height: 200px; object-fit: cover;">
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoSementara()" title="Hapus foto">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="app-card p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold mb-0"><i class="bi bi-people-fill text-primary me-1"></i> Absensi Siswa</h6>
+                                <small class="badge bg-light text-dark border" id="absen-info-jumlah">-</small>
+                            </div>
+                            <div id="list-absen-siswa"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                            <i class="bi bi-save me-1"></i> Simpan Jurnal & Absensi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- TAB RIWAYAT JURNAL -->
+                <div class="tab-pane fade" id="tab-riwayat-jurnal">
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Riwayat Jurnal & Absensi</h6>
+                        <div id="list-riwayat-jurnal"></div>
+                    </div>
+                </div>
+
+                <!-- TAB LAPORAN & CETAK PDF -->
+                <div class="tab-pane fade" id="tab-laporan-jurnal">
+                    <div class="app-card p-3 mb-3" id="form-filter-laporan">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-printer text-primary me-1"></i> Cetak Laporan Jurnal & Kehadiran</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-12">
+                                <label class="form-label small mb-0 text-muted">Jenis Laporan</label>
+                                <select id="lap-jenis" class="form-select form-select-sm" onchange="toggleOpsiFotoLaporan()">
+                                    <option value="jurnal">Jurnal Mengajar Guru (Landscape)</option>
+                                    <option value="rekap">Rekapitulasi Kehadiran Siswa (Portrait)</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Kelas</label>
+                                <select id="lap-kelas" class="form-select form-select-sm"></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
+                                <select id="lap-mapel" class="form-select form-select-sm"></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Dari Tanggal (opsional)</label>
+                                <input type="date" id="lap-mulai" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Sampai Tanggal (opsional)</label>
+                                <input type="date" id="lap-selesai" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12 mt-1" id="wrap-opsi-foto-laporan">
+                                <div class="form-check form-check-sm">
+                                    <input class="form-check-input" type="checkbox" id="lap-sertakan-foto" checked>
+                                    <label class="form-check-label small" for="lap-sertakan-foto">Sertakan foto dokumentasi mengajar</label>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold" onclick="tampilkanPratinjauLaporan()">
+                            <i class="bi bi-eye me-1"></i> Tampilkan Pratinjau Laporan
+                        </button>
+                    </div>
+
+                    <!-- Area Pratinjau & Cetak -->
+                    <div class="app-card p-3 d-none" id="laporan-preview-card">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" id="laporan-preview-header">
+                            <span class="fw-bold small text-success"><i class="bi bi-check-circle me-1"></i> Siap Dicetak / Simpan PDF</span>
+                            <button type="button" class="btn btn-success btn-sm" onclick="cetakLaporan()">
+                                <i class="bi bi-printer-fill me-1"></i> Cetak / PDF
+                            </button>
+                        </div>
+                        <div id="print-area"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. HALAMAN PENILAIAN -->
+        <section id="page-nilai" class="page-section">
+            <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active py-1 small" data-bs-toggle="pill" data-bs-target="#tab-input-nilai" onclick="loadKomponenNilai()">Input Nilai</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 small" data-bs-toggle="pill" data-bs-target="#tab-rekap-nilai" onclick="loadRekapNilai()">Rekap Nilai</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- TAB INPUT NILAI -->
+                <div class="tab-pane fade show active" id="tab-input-nilai">
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-plus-square text-primary me-1"></i> Tambah Komponen Penilaian</h6>
+                        <form onsubmit="tambahKomponenNilai(event)" class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Kelas</label>
+                                <select id="nilai-kelas" class="form-select form-select-sm" onchange="loadKomponenNilai()" required></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
+                                <select id="nilai-mapel" class="form-select form-select-sm" onchange="loadKomponenNilai()" required></select>
+                            </div>
+                            <div class="col-5">
+                                <select id="komponen-kategori" class="form-select form-select-sm">
+                                    <option value="Formatif">Formatif</option>
+                                    <option value="Sumatif">Sumatif</option>
+                                    <option value="SAS">SAS</option>
+                                </select>
+                            </div>
+                            <div class="col-7">
+                                <input type="text" id="komponen-judul" class="form-control form-control-sm" placeholder="Contoh: UH Bab 1 / Tugas 1" required>
+                            </div>
+                            <div class="col-6">
+                                <input type="date" id="komponen-tanggal" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-3">
+                                <input type="number" id="komponen-bobot" class="form-control form-control-sm" value="1" min="1" placeholder="Bobot">
+                            </div>
+                            <div class="col-3 d-grid">
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Tambah</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2">Daftar Komponen Penilaian</h6>
+                        <div id="list-komponen-nilai"></div>
+                    </div>
+
+                    <!-- Panel Input Skor Siswa -->
+                    <div class="app-card p-3 mb-3 d-none" id="panel-input-skor">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0 text-primary" id="input-skor-judul">Input Skor</h6>
+                            <button type="button" class="btn-close btn-sm" onclick="document.getElementById('panel-input-skor').classList.add('d-none')"></button>
+                        </div>
+                        <form onsubmit="simpanSemuaSkor(event)">
+                            <input type="hidden" id="input-skor-komponen-id">
+                            <div id="list-input-skor-siswa" class="mb-3"></div>
+                            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Simpan Semua Nilai
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TAB REKAP NILAI -->
+                <div class="tab-pane fade" id="tab-rekap-nilai">
+                    <div class="app-card p-3 mb-3">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Kelas</label>
+                                <select id="rekap-kelas" class="form-select form-select-sm" onchange="loadRekapNilai()"></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
+                                <select id="rekap-mapel" class="form-select form-select-sm" onchange="loadRekapNilai()"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Rekap Nilai Akhir</h6>
+                        <div id="tabel-rekap-nilai"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. HALAMAN DATA MASTER (Kelas, Mapel, Siswa, Jadwal, Dokumen) -->
+        <section id="page-data" class="page-section">
+            <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active py-1 px-1 small" id="btn-tab-kelas" data-bs-toggle="pill" data-bs-target="#tab-kelas" onclick="loadKelas()">Kelas</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-1 small" id="btn-tab-mapel" data-bs-toggle="pill" data-bs-target="#tab-mapel" onclick="loadMapel()">Mapel</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-1 small" id="btn-tab-siswa" data-bs-toggle="pill" data-bs-target="#tab-siswa" onclick="loadKelas(); loadSiswa();">Siswa</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-1 small" id="btn-tab-jadwal" data-bs-toggle="pill" data-bs-target="#tab-jadwal" onclick="loadJadwal()">Jadwal</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-1 small" id="btn-tab-dokumen" data-bs-toggle="pill" data-bs-target="#tab-dokumen" onclick="initDokumen()">Dokumen</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- TAB KELAS -->
+                <div class="tab-pane fade show active" id="tab-kelas">
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2">Tambah Kelas</h6>
+                        <form id="form-kelas" onsubmit="tambahKelas(event)" class="row g-2">
+                            <div class="col-7">
+                                <input type="text" id="kelas-nama" class="form-control form-control-sm" placeholder="Contoh: X-A / XI IPA 1" required>
+                            </div>
+                            <div class="col-3">
+                                <select id="kelas-tingkat" class="form-select form-select-sm">
+                                    <option value="10">Kelas 10</option>
+                                    <option value="11">Kelas 11</option>
+                                    <option value="12">Kelas 12</option>
+                                </select>
+                            </div>
+                            <div class="col-2 d-grid">
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Daftar Kelas</h6>
+                        <div id="list-kelas"></div>
+                    </div>
+                </div>
+
+                <!-- TAB MAPEL -->
+                <div class="tab-pane fade" id="tab-mapel">
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2">Tambah Mata Pelajaran</h6>
+                        <form id="form-mapel" onsubmit="tambahMapel(event)" class="row g-2">
+                            <div class="col-7">
+                                <input type="text" id="mapel-nama" class="form-control form-control-sm" placeholder="Contoh: Fisika" required>
+                            </div>
+                            <div class="col-3">
+                                <input type="text" id="mapel-kode" class="form-control form-control-sm" placeholder="Kode">
+                            </div>
+                            <div class="col-2 d-grid">
+                                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Daftar Mata Pelajaran</h6>
+                        <div id="list-mapel"></div>
+                    </div>
+                </div>
+
+                <!-- TAB SISWA -->
+                <div class="tab-pane fade" id="tab-siswa">
+                    <div class="app-card p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0" id="form-siswa-title">Tambah Siswa</h6>
+                            <button type="button" id="btn-batal-edit-siswa" class="btn btn-outline-secondary btn-sm py-0 d-none" onclick="batalEditSiswa()">
+                                Batal Edit
+                            </button>
+                        </div>
+                        <form onsubmit="simpanSiswa(event)" class="row g-2">
+                            <input type="hidden" id="siswa-edit-id" value="">
+                            <div class="col-6">
+                                <select id="siswa-kelas" class="form-select form-select-sm" required></select>
+                            </div>
+                            <div class="col-6">
+                                <select id="siswa-jk" class="form-select form-select-sm">
+                                    <option value="L">Laki-laki (L)</option>
+                                    <option value="P">Perempuan (P)</option>
+                                </select>
+                            </div>
+                            <div class="col-7">
+                                <input type="text" id="siswa-nama" class="form-control form-control-sm" placeholder="Nama lengkap siswa" required>
+                            </div>
+                            <div class="col-3">
+                                <input type="text" id="siswa-nis" class="form-control form-control-sm" placeholder="NISN/NIS">
+                            </div>
+                            <div class="col-2 d-grid">
+                                <button type="submit" id="btn-simpan-siswa" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </form>
+
+                        <hr class="my-3">
+                        <h6 class="fw-bold small mb-1"><i class="bi bi-file-earmark-spreadsheet text-success"></i> Impor Cepat (Copy-Paste Excel)</h6>
+                        <small class="text-muted d-block mb-1" style="font-size: 0.72rem;">Format: <b>NISN/NIS;Nama;Jenis Kelamin</b> (bisa juga copy 3 kolom langsung dari Excel)</small>
+                        <textarea id="siswa-impor-teks" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh:
+0081234567;Ahmad Fauzi;L
+0087654321;Siti Aminah;P"></textarea>
+                        <button type="button" class="btn btn-success btn-sm w-100" onclick="imporSiswaMassal()">
+                            <i class="bi bi-upload me-1"></i> Impor ke Kelas Terpilih
+                        </button>
+                    </div>
+
+                    <div class="app-card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">Daftar Siswa <span class="badge bg-primary-subtle text-primary" id="count-siswa-label">0</span></h6>
+                            <select id="filter-siswa-kelas" class="form-select form-select-sm w-auto" onchange="loadSiswa()"></select>
+                        </div>
+                        <div id="list-siswa"></div>
+                    </div>
+                </div>
+
+                <!-- TAB JADWAL MENGAJAR -->
+                <div class="tab-pane fade" id="tab-jadwal">
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2" id="form-jadwal-title">Tambah Jadwal Mengajar</h6>
+                        <form onsubmit="simpanJadwal(event)" class="row g-2">
+                            <input type="hidden" id="jadwal-edit-id" value="">
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Hari</label>
+                                <select id="jadwal-hari" class="form-select form-select-sm">
+                                    <option value="Senin">Senin</option>
+                                    <option value="Selasa">Selasa</option>
+                                    <option value="Rabu">Rabu</option>
+                                    <option value="Kamis">Kamis</option>
+                                    <option value="Jumat">Jumat</option>
+                                    <option value="Sabtu">Sabtu</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Jam ke- (opsional)</label>
+                                <input type="text" id="jadwal-jam-ke" class="form-control form-control-sm" placeholder="Contoh: 1-2">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Jam Mulai</label>
+                                <input type="time" id="jadwal-mulai" class="form-control form-control-sm" value="07:30" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Jam Selesai</label>
+                                <input type="time" id="jadwal-selesai" class="form-control form-control-sm" value="09:00" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Kelas</label>
+                                <select id="jadwal-kelas" class="form-select form-select-sm" required></select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
+                                <select id="jadwal-mapel" class="form-select form-select-sm" required></select>
+                            </div>
+                            <div class="col-12 mt-2 d-flex gap-2">
+                                <button type="submit" id="btn-simpan-jadwal" class="btn btn-primary btn-sm flex-grow-1">
+                                    <i class="bi bi-plus-circle me-1"></i> Simpan Jadwal
+                                </button>
+                                <button type="button" id="btn-batal-edit-jadwal" class="btn btn-outline-secondary btn-sm d-none" onclick="batalEditJadwal()">
+                                    Batal
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="app-card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">Daftar Jadwal</h6>
+                            <select id="filter-jadwal-hari" class="form-select form-select-sm w-auto" onchange="loadJadwal()">
+                                <option value="">Semua Hari</option>
+                                <option value="Senin">Senin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Kamis">Kamis</option>
+                                <option value="Jumat">Jumat</option>
+                                <option value="Sabtu">Sabtu</option>
+                            </select>
+                        </div>
+                        <div id="list-jadwal"></div>
+                    </div>
+                </div>
+
+                <!-- TAB DOKUMEN / ADMINISTRASI PEMBELAJARAN -->
+                <div class="tab-pane fade" id="tab-dokumen">
+                    <div class="app-card p-3 mb-3">
+                        <h6 class="fw-bold mb-2">Simpan Perangkat Ajar / Dokumen</h6>
+                        <form onsubmit="tambahDokumen(event)" class="row g-2">
+                            <div class="col-6">
+                                <select id="dok-kategori" class="form-select form-select-sm">
+                                    <option value="ATP">ATP</option>
+                                    <option value="Modul Ajar">Modul Ajar</option>
+                                    <option value="Prota">Prota</option>
+                                    <option value="Prosem">Prosem</option>
+                                    <option value="KKTP">KKTP</option>
+                                    <option value="Lainnya">Lainnya</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select id="dok-mapel" class="form-select form-select-sm"></select>
+                            </div>
+                            <div class="col-12">
+                                <input type="text" id="dok-judul" class="form-control form-control-sm" placeholder="Judul dokumen (misal: Modul Ajar Bab 1)" required>
+                            </div>
+                            <div class="col-12">
+                                <input type="url" id="dok-tautan" class="form-control form-control-sm" placeholder="Tautan Google Drive / URL (opsional)">
+                            </div>
+                            <div class="col-12 d-grid">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-circle me-1"></i> Simpan Dokumen
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Daftar Perangkat Ajar</h6>
+                        <div id="list-dokumen"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. HALAMAN PENGATURAN -->
+        <section id="page-pengaturan" class="page-section">
+            <div class="app-card p-3 mb-3">
+                <h6 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-primary me-1"></i> Profil Guru & Sekolah</h6>
+                <form onsubmit="simpanPengaturan(event)">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Nama Sekolah</label>
+                        <input type="text" id="set-sekolah" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Nama Guru</label>
+                        <input type="text" id="set-guru" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">NIP / NUPTK Guru</label>
+                        <input type="text" id="set-nip" class="form-control form-control-sm">
+                    </div>
+
+                    <hr class="my-3">
+                    <h6 class="fw-bold small text-primary mb-2"><i class="bi bi-person-badge me-1"></i> Data Kepala Sekolah (Untuk Tanda Tangan Laporan)</h6>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Nama Kepala Sekolah</label>
+                        <input type="text" id="set-ks-nama" class="form-control form-control-sm" placeholder="Contoh: Drs. H. Ahmad, M.Pd.">
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">NIP Kepala Sekolah</label>
+                            <input type="text" id="set-ks-nip" class="form-control form-control-sm" placeholder="19700101 ...">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Pangkat / Golongan</label>
+                            <input type="text" id="set-ks-pangkat" class="form-control form-control-sm" placeholder="Pembina Tk. I / IV b">
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold mb-1">Tahun Ajaran</label>
+                            <input type="text" id="set-ta" class="form-control form-control-sm" placeholder="2026/2027" required>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold mb-1">Semester</label>
+                            <select id="set-semester" class="form-select form-select-sm">
+                                <option value="Ganjil">Ganjil</option>
+                                <option value="Genap">Genap</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-save me-1"></i> Simpan Profil
+                    </button>
+                </form>
+            </div>
+
+            <!-- Backup & Restore Data -->
+            <div class="app-card p-3">
+                <h6 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-1"></i> Backup & Restore Data</h6>
+                <p class="text-muted small mb-3">Cadangkan seluruh data (Kelas, Siswa, Jadwal, Jurnal + Foto, Absensi, Nilai & Dokumen) ke dalam satu file <b>.json</b> agar aman saat ganti HP atau hapus cache browser.</p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportBackupJSON()">
+                        <i class="bi bi-download me-1"></i> Download Backup (.json)
+                    </button>
+                    <label class="btn btn-outline-primary btn-sm mb-0">
+                        <i class="bi bi-upload me-1"></i> Pulihkan Data (Restore .json)
+                        <input type="file" accept=".json,application/json" class="d-none" onchange="importRestoreJSON(event)">
+                    </label>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- NAVIGASI BAWAH (BOTTOM BAR) -->
+    <nav class="bottom-nav fixed-bottom d-flex justify-content-around align-items-center">
+        <button class="nav-btn active" onclick="switchPage('dasbor', this)">
+            <i class="bi bi-house-door-fill"></i>
+            <span>Beranda</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('jurnal', this)">
+            <i class="bi bi-clipboard2-check"></i>
+            <span>Absen/Jurnal</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('nilai', this)">
+            <i class="bi bi-award"></i>
+            <span>Penilaian</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('data', this)">
+            <i class="bi bi-folder2-open"></i>
+            <span>Data</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('pengaturan', this)">
+            <i class="bi bi-gear"></i>
+            <span>Atur</span>
+        </button>
+    </nav>
+
+    <!-- Library Dexie.js untuk Database IndexedDB (via CDN) -->
+    <script src="https://unpkg.com/dexie@4.0.10/dist/dexie.js"></script>
+    <!-- Bootstrap 5 JS (untuk Tab menu) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Skema Database Lokal -->
+    <script src="js/db.js"></script>
+    <!-- Logika Pengaturan & Data Master -->
+    <script src="js/master.js"></script>
+    <!-- Logika Jadwal Mengajar -->
+    <script src="js/jadwal.js"></script>
+    <!-- Logika Absensi & Jurnal -->
+    <script src="js/jurnal.js"></script>
+    <!-- Logika Penilaian & Dokumen -->
+    <script src="js/nilai.js"></script>
+    <!-- Logika Backup & Restore JSON -->
+    <script src="js/backup.js"></script>
+    <!-- Logika Cetak Laporan Jurnal & Kehadiran -->
+    <script src="js/laporan.js"></script>
+
+    <!-- Script Dasar UI & Pemuatan Data -->
+    <script>
+        const pageTitles = {
+            dasbor: 'Administrasi Guru',
+            jurnal: 'Absensi & Jurnal',
+            nilai: 'Penilaian Siswa',
+            data: 'Data Master & Dokumen',
+            pengaturan: 'Pengaturan Sistem'
+        };
+
+        // Fungsi pindah halaman tanpa reload (Single Page App)
+        function switchPage(pageId, btnElement) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+
+            document.getElementById('header-title').textContent = pageTitles[pageId] || 'Administrasi Guru';
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            if (btnElement && btnElement.classList.contains('nav-btn')) {
+                btnElement.classList.add('active');
+            } else {
+                const targetBtn = Array.from(document.querySelectorAll('.nav-btn'))
+                    .find(b => b.getAttribute('onclick')?.includes(pageId));
+                if (targetBtn) targetBtn.classList.add('active');
+            }
+
+            if (pageId === 'dasbor') loadDashboard();
+            if (pageId === 'jurnal') { initHalamanJurnal(); initHalamanLaporan(); }
+            if (pageId === 'nilai') initHalamanNilai();
+            if (pageId === 'pengaturan') loadPengaturan();
+            if (pageId === 'data') { loadKelas(); loadMapel(); loadSiswa(); loadJadwal(); initDokumen(); }
+        }
+
+        // Pintasan dari Beranda ke Tab Jadwal
+        function bukaTabJadwal() {
+            switchPage('data');
+            const tabBtn = document.getElementById('btn-tab-jadwal');
+            if (tabBtn) new bootstrap.Tab(tabBtn).show();
+            loadJadwal();
+        }
+
+        // Memuat ringkasan data dari IndexedDB ke Dasbor
+        async function loadDashboard() {
+            const opsiTanggal = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('dash-tanggal').textContent = new Date().toLocaleDateString('id-ID', opsiTanggal);
+
+            try {
+                const profil = await db.pengaturan.get('profil');
+                if (profil) {
+                    document.getElementById('dash-nama-guru').textContent = profil.nama_guru;
+                    document.getElementById('dash-sekolah').textContent = profil.nama_sekolah;
+                    document.getElementById('header-subtitle').textContent = `TA ${profil.tahun_ajaran} • ${profil.semester}`;
+                }
+
+                document.getElementById('stat-kelas').textContent = await db.kelas.count();
+                document.getElementById('stat-siswa').textContent = await db.siswa.count();
+                document.getElementById('stat-jadwal').textContent = await db.jadwal.count();
+                document.getElementById('stat-jurnal').textContent = await db.jurnal.count();
+
+                // Tampilkan jadwal hari ini otomatis
+                if (typeof loadJadwalHariIni === 'function') {
+                    await loadJadwalHariIni();
+                }
+            } catch (err) {
+                console.error('Gagal memuat dasbor:', err);
+            }
+        }
+
+        // Jalankan saat halaman selesai dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(loadDashboard, 150);
+
+            // Daftarkan Service Worker agar aplikasi bisa berjalan offline (PWA)
+            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker terdaftar (Offline siap).'))
+                    .catch(err => console.warn('Gagal daftar Service Worker:', err));
+            }
+        });
+    </script>
+</body>
+</html>
