@@ -1,5 +1,5 @@
 // sw.js - Service Worker untuk Caching Offline
-const CACHE_NAME = 'admin-guru-v3';
+const CACHE_NAME = 'admin-guru-v4';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -11,6 +11,7 @@ const ASSETS_TO_CACHE = [
     './js/nilai.js',
     './js/backup.js',
     './js/laporan.js',
+    './js/kegiatan_asn.js',
     'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
     'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css',
     'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',
@@ -44,7 +45,6 @@ self.addEventListener('fetch', event => {
     event.respondWith(
         caches.match(event.request).then(cachedResponse => {
             return cachedResponse || fetch(event.request).catch(() => {
-                // Jika offline dan halaman belum di-cache, kembalikan index.html
                 if (event.request.mode === 'navigate') {
                     return caches.match('./index.html');
                 }

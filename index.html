@@ -24,12 +24,11 @@
         body {
             background-color: var(--bg-gray);
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            padding-top: 64px;     /* Ruang untuk header atas */
-            padding-bottom: 80px;  /* Ruang untuk navigasi bawah */
+            padding-top: 64px;
+            padding-bottom: 80px;
             color: #1e293b;
         }
 
-        /* Header Atas */
         .app-header {
             background: linear-gradient(135deg, #1e40af, #2563eb);
             color: white;
@@ -38,7 +37,6 @@
             z-index: 1030;
         }
 
-        /* Kartu Statistik & Konten */
         .app-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -56,7 +54,6 @@
             font-size: 1.25rem;
         }
 
-        /* Menu Navigasi Bawah (Bottom Navigation Bar) */
         .bottom-nav {
             background: #ffffff;
             border-top: 1px solid #e2e8f0;
@@ -91,7 +88,6 @@
             font-weight: 600;
         }
 
-        /* Sistem Pergantian Halaman (SPA) */
         .page-section {
             display: none;
             animation: fadeIn 0.2s ease-in-out;
@@ -106,12 +102,13 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Aturan Khusus Cetak / PDF (@media print) */
         @media print {
             body {
                 background: #ffffff !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
             .app-header,
             .bottom-nav,
@@ -123,6 +120,7 @@
             #jurnal-nav-tabs,
             #tab-input-jurnal,
             #tab-riwayat-jurnal,
+            #tab-kegiatan-asn,
             #form-filter-laporan,
             #laporan-preview-header {
                 display: none !important;
@@ -176,13 +174,10 @@
                 </div>
             </div>
 
-            <!-- Ringkasan Angka -->
             <div class="row g-2 mb-3">
                 <div class="col-6">
                     <div class="app-card p-3 d-flex align-items-center gap-2">
-                        <div class="stat-icon bg-primary-subtle text-primary">
-                            <i class="bi bi-building"></i>
-                        </div>
+                        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-building"></i></div>
                         <div>
                             <div class="fs-5 fw-bold lh-1" id="stat-kelas">0</div>
                             <small class="text-muted">Kelas</small>
@@ -191,9 +186,7 @@
                 </div>
                 <div class="col-6">
                     <div class="app-card p-3 d-flex align-items-center gap-2">
-                        <div class="stat-icon bg-success-subtle text-success">
-                            <i class="bi bi-people"></i>
-                        </div>
+                        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-people"></i></div>
                         <div>
                             <div class="fs-5 fw-bold lh-1" id="stat-siswa">0</div>
                             <small class="text-muted">Siswa</small>
@@ -202,9 +195,7 @@
                 </div>
                 <div class="col-6">
                     <div class="app-card p-3 d-flex align-items-center gap-2">
-                        <div class="stat-icon bg-warning-subtle text-warning">
-                            <i class="bi bi-calendar-check"></i>
-                        </div>
+                        <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-calendar-check"></i></div>
                         <div>
                             <div class="fs-5 fw-bold lh-1" id="stat-jadwal">0</div>
                             <small class="text-muted">Jadwal</small>
@@ -213,9 +204,7 @@
                 </div>
                 <div class="col-6">
                     <div class="app-card p-3 d-flex align-items-center gap-2">
-                        <div class="stat-icon bg-info-subtle text-info">
-                            <i class="bi bi-journal-text"></i>
-                        </div>
+                        <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-journal-text"></i></div>
                         <div>
                             <div class="fs-5 fw-bold lh-1" id="stat-jurnal">0</div>
                             <small class="text-muted">Jurnal</small>
@@ -224,7 +213,6 @@
                 </div>
             </div>
 
-            <!-- Jadwal Hari Ini Otomatis -->
             <div class="app-card p-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-1"></i> Jadwal Hari Ini (<span id="dash-hari-ini">-</span>)</h6>
@@ -234,17 +222,20 @@
             </div>
         </section>
 
-        <!-- 2. HALAMAN ABSENSI, JURNAL & LAPORAN -->
+        <!-- 2. HALAMAN ABSENSI, JURNAL, KEGIATAN ASN & LAPORAN -->
         <section id="page-jurnal" class="page-section">
             <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" id="jurnal-nav-tabs" role="tablist">
                 <li class="nav-item">
-                    <button class="nav-link active py-1 small" data-bs-toggle="pill" data-bs-target="#tab-input-jurnal">Input</button>
+                    <button class="nav-link active py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-input-jurnal">Input</button>
                 </li>
                 <li class="nav-item">
-                    <button class="nav-link py-1 small" data-bs-toggle="pill" data-bs-target="#tab-riwayat-jurnal" onclick="loadRiwayatJurnal()">Riwayat</button>
+                    <button class="nav-link py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-riwayat-jurnal" onclick="loadRiwayatJurnal()">Riwayat</button>
                 </li>
                 <li class="nav-item">
-                    <button class="nav-link py-1 small" data-bs-toggle="pill" data-bs-target="#tab-laporan-jurnal" onclick="initHalamanLaporan()">Laporan</button>
+                    <button class="nav-link py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-kegiatan-asn" onclick="initHalamanKegiatanASN()">ASN</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-laporan-jurnal" onclick="initHalamanLaporan()">Laporan</button>
                 </li>
             </ul>
 
@@ -286,19 +277,13 @@
                                     <input type="text" id="jurnal-catatan" class="form-control form-control-sm" placeholder="Kendala / info kelas">
                                 </div>
                             </div>
-
-                            <!-- Input Dokumentasi Mengajar -->
                             <div class="mt-2 pt-2 border-top">
-                                <label class="form-label small fw-semibold mb-1 text-primary">
-                                    <i class="bi bi-camera me-1"></i> Dokumentasi Mengajar (opsional)
-                                </label>
+                                <label class="form-label small fw-semibold mb-1 text-primary"><i class="bi bi-camera me-1"></i> Dokumentasi Mengajar (opsional)</label>
                                 <input type="file" id="jurnal-foto" class="form-control form-control-sm" accept="image/*" capture="environment" onchange="prosesFotoDokumentasi(event)">
                                 <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Foto otomatis dikompresi agar penyimpanan HP tetap ringan.</small>
                                 <div id="jurnal-foto-wrap" class="mt-2 position-relative d-none">
                                     <img id="jurnal-foto-preview" src="" alt="Preview Dokumentasi" class="img-fluid rounded border w-100" style="max-height: 200px; object-fit: cover;">
-                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoSementara()" title="Hapus foto">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoSementara()" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -325,23 +310,84 @@
                     </div>
                 </div>
 
+                <!-- TAB JURNAL KEGIATAN HARIAN ASN -->
+                <div class="tab-pane fade" id="tab-kegiatan-asn">
+                    <form onsubmit="simpanKegiatanASN(event)">
+                        <div class="app-card p-3 mb-3">
+                            <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-briefcase-fill me-1"></i> Input Kegiatan Harian ASN</h6>
+                            <div class="row g-2 mb-2">
+                                <div class="col-12">
+                                    <label class="form-label small mb-0 text-muted">Tanggal</label>
+                                    <input type="date" id="asn-tanggal" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Waktu Mulai (WITA)</label>
+                                    <input type="time" id="asn-mulai" class="form-control form-control-sm" value="07:30" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-0 text-muted">Waktu Selesai (WITA)</label>
+                                    <input type="time" id="asn-selesai" class="form-control form-control-sm" value="09:00" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small mb-0 text-muted">Tempat Kegiatan</label>
+                                    <input type="text" id="asn-tempat" class="form-control form-control-sm" placeholder="Contoh: Ruang Kelas X-A / Lab Fisika / Ruang Guru" required>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Uraian Kegiatan</label>
+                                <textarea id="asn-uraian" class="form-control form-control-sm" rows="2" placeholder="Tuliskan aktivitas yang dilakukan..." required></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Catatan / Hasil Kegiatan</label>
+                                <textarea id="asn-hasil" class="form-control form-control-sm" rows="2" placeholder="Hasil/output kegiatan..."></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Refleksi</label>
+                                <textarea id="asn-refleksi" class="form-control form-control-sm" rows="2" placeholder="Evaluasi / catatan refleksi..."></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Tindak Lanjut</label>
+                                <textarea id="asn-tindak-lanjut" class="form-control form-control-sm" rows="2" placeholder="Rencana tindak lanjut berikutnya..."></textarea>
+                            </div>
+                            <div class="mt-2 pt-2 border-top">
+                                <label class="form-label small fw-semibold mb-1 text-primary"><i class="bi bi-camera me-1"></i> Dokumentasi Kegiatan (opsional)</label>
+                                <input type="file" id="asn-foto" class="form-control form-control-sm" accept="image/*" capture="environment" onchange="prosesFotoKegiatanASN(event)">
+                                <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Foto otomatis dikompresi agar penyimpanan HP tetap ringan.</small>
+                                <div id="asn-foto-wrap" class="mt-2 position-relative d-none">
+                                    <img id="asn-foto-preview" src="" alt="Preview Kegiatan" class="img-fluid rounded border w-100" style="max-height: 200px; object-fit: cover;">
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoAsnSementara()" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold mb-3">
+                            <i class="bi bi-save me-1"></i> Simpan Kegiatan ASN
+                        </button>
+                    </form>
+
+                    <div class="app-card p-3">
+                        <h6 class="fw-bold mb-2">Riwayat Kegiatan Harian ASN</h6>
+                        <div id="list-riwayat-asn"></div>
+                    </div>
+                </div>
+
                 <!-- TAB LAPORAN & CETAK PDF -->
                 <div class="tab-pane fade" id="tab-laporan-jurnal">
                     <div class="app-card p-3 mb-3" id="form-filter-laporan">
-                        <h6 class="fw-bold mb-2"><i class="bi bi-printer text-primary me-1"></i> Cetak Laporan Jurnal & Kehadiran</h6>
+                        <h6 class="fw-bold mb-2"><i class="bi bi-printer text-primary me-1"></i> Cetak Laporan</h6>
                         <div class="row g-2 mb-2">
                             <div class="col-12">
                                 <label class="form-label small mb-0 text-muted">Jenis Laporan</label>
                                 <select id="lap-jenis" class="form-select form-select-sm" onchange="toggleOpsiFotoLaporan()">
                                     <option value="jurnal">Jurnal Mengajar Guru (Landscape)</option>
                                     <option value="rekap">Rekapitulasi Kehadiran Siswa (Portrait)</option>
+                                    <option value="asn">Jurnal Kegiatan Harian ASN (Landscape)</option>
                                 </select>
                             </div>
-                            <div class="col-6">
+                            <div class="col-6" id="wrap-lap-kelas">
                                 <label class="form-label small mb-0 text-muted">Kelas</label>
                                 <select id="lap-kelas" class="form-select form-select-sm"></select>
                             </div>
-                            <div class="col-6">
+                            <div class="col-6" id="wrap-lap-mapel">
                                 <label class="form-label small mb-0 text-muted">Mata Pelajaran</label>
                                 <select id="lap-mapel" class="form-select form-select-sm"></select>
                             </div>
@@ -356,7 +402,7 @@
                             <div class="col-12 mt-1" id="wrap-opsi-foto-laporan">
                                 <div class="form-check form-check-sm">
                                     <input class="form-check-input" type="checkbox" id="lap-sertakan-foto" checked>
-                                    <label class="form-check-label small" for="lap-sertakan-foto">Sertakan foto dokumentasi mengajar</label>
+                                    <label class="form-check-label small" for="lap-sertakan-foto">Sertakan foto dokumentasi</label>
                                 </div>
                             </div>
                         </div>
@@ -365,7 +411,6 @@
                         </button>
                     </div>
 
-                    <!-- Area Pratinjau & Cetak -->
                     <div class="app-card p-3 d-none" id="laporan-preview-card">
                         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" id="laporan-preview-header">
                             <span class="fw-bold small text-success"><i class="bi bi-check-circle me-1"></i> Siap Dicetak / Simpan PDF</span>
@@ -391,7 +436,6 @@
             </ul>
 
             <div class="tab-content">
-                <!-- TAB INPUT NILAI -->
                 <div class="tab-pane fade show active" id="tab-input-nilai">
                     <div class="app-card p-3 mb-3">
                         <h6 class="fw-bold mb-2"><i class="bi bi-plus-square text-primary me-1"></i> Tambah Komponen Penilaian</h6>
@@ -431,7 +475,6 @@
                         <div id="list-komponen-nilai"></div>
                     </div>
 
-                    <!-- Panel Input Skor Siswa -->
                     <div class="app-card p-3 mb-3 d-none" id="panel-input-skor">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="fw-bold mb-0 text-primary" id="input-skor-judul">Input Skor</h6>
@@ -440,14 +483,11 @@
                         <form onsubmit="simpanSemuaSkor(event)">
                             <input type="hidden" id="input-skor-komponen-id">
                             <div id="list-input-skor-siswa" class="mb-3"></div>
-                            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
-                                <i class="bi bi-save me-1"></i> Simpan Semua Nilai
-                            </button>
+                            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold"><i class="bi bi-save me-1"></i> Simpan Semua Nilai</button>
                         </form>
                     </div>
                 </div>
 
-                <!-- TAB REKAP NILAI -->
                 <div class="tab-pane fade" id="tab-rekap-nilai">
                     <div class="app-card p-3 mb-3">
                         <div class="row g-2">
@@ -469,35 +509,22 @@
             </div>
         </section>
 
-        <!-- 4. HALAMAN DATA MASTER (Kelas, Mapel, Siswa, Jadwal, Dokumen) -->
+        <!-- 4. HALAMAN DATA MASTER -->
         <section id="page-data" class="page-section">
             <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" role="tablist">
-                <li class="nav-item">
-                    <button class="nav-link active py-1 px-1 small" id="btn-tab-kelas" data-bs-toggle="pill" data-bs-target="#tab-kelas" onclick="loadKelas()">Kelas</button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link py-1 px-1 small" id="btn-tab-mapel" data-bs-toggle="pill" data-bs-target="#tab-mapel" onclick="loadMapel()">Mapel</button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link py-1 px-1 small" id="btn-tab-siswa" data-bs-toggle="pill" data-bs-target="#tab-siswa" onclick="loadKelas(); loadSiswa();">Siswa</button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link py-1 px-1 small" id="btn-tab-jadwal" data-bs-toggle="pill" data-bs-target="#tab-jadwal" onclick="loadJadwal()">Jadwal</button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link py-1 px-1 small" id="btn-tab-dokumen" data-bs-toggle="pill" data-bs-target="#tab-dokumen" onclick="initDokumen()">Dokumen</button>
-                </li>
+                <li class="nav-item"><button class="nav-link active py-1 px-1 small" id="btn-tab-kelas" data-bs-toggle="pill" data-bs-target="#tab-kelas" onclick="loadKelas()">Kelas</button></li>
+                <li class="nav-item"><button class="nav-link py-1 px-1 small" id="btn-tab-mapel" data-bs-toggle="pill" data-bs-target="#tab-mapel" onclick="loadMapel()">Mapel</button></li>
+                <li class="nav-item"><button class="nav-link py-1 px-1 small" id="btn-tab-siswa" data-bs-toggle="pill" data-bs-target="#tab-siswa" onclick="loadKelas(); loadSiswa();">Siswa</button></li>
+                <li class="nav-item"><button class="nav-link py-1 px-1 small" id="btn-tab-jadwal" data-bs-toggle="pill" data-bs-target="#tab-jadwal" onclick="loadJadwal()">Jadwal</button></li>
+                <li class="nav-item"><button class="nav-link py-1 px-1 small" id="btn-tab-dokumen" data-bs-toggle="pill" data-bs-target="#tab-dokumen" onclick="initDokumen()">Dokumen</button></li>
             </ul>
 
             <div class="tab-content">
-                <!-- TAB KELAS -->
                 <div class="tab-pane fade show active" id="tab-kelas">
                     <div class="app-card p-3 mb-3">
                         <h6 class="fw-bold mb-2">Tambah Kelas</h6>
                         <form id="form-kelas" onsubmit="tambahKelas(event)" class="row g-2">
-                            <div class="col-7">
-                                <input type="text" id="kelas-nama" class="form-control form-control-sm" placeholder="Contoh: X-A / XI IPA 1" required>
-                            </div>
+                            <div class="col-7"><input type="text" id="kelas-nama" class="form-control form-control-sm" placeholder="Contoh: X-A / XI IPA 1" required></div>
                             <div class="col-3">
                                 <select id="kelas-tingkat" class="form-select form-select-sm">
                                     <option value="10">Kelas 10</option>
@@ -505,9 +532,7 @@
                                     <option value="12">Kelas 12</option>
                                 </select>
                             </div>
-                            <div class="col-2 d-grid">
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
-                            </div>
+                            <div class="col-2 d-grid"><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button></div>
                         </form>
                     </div>
                     <div class="app-card p-3">
@@ -516,20 +541,13 @@
                     </div>
                 </div>
 
-                <!-- TAB MAPEL -->
                 <div class="tab-pane fade" id="tab-mapel">
                     <div class="app-card p-3 mb-3">
                         <h6 class="fw-bold mb-2">Tambah Mata Pelajaran</h6>
                         <form id="form-mapel" onsubmit="tambahMapel(event)" class="row g-2">
-                            <div class="col-7">
-                                <input type="text" id="mapel-nama" class="form-control form-control-sm" placeholder="Contoh: Fisika" required>
-                            </div>
-                            <div class="col-3">
-                                <input type="text" id="mapel-kode" class="form-control form-control-sm" placeholder="Kode">
-                            </div>
-                            <div class="col-2 d-grid">
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
-                            </div>
+                            <div class="col-7"><input type="text" id="mapel-nama" class="form-control form-control-sm" placeholder="Contoh: Fisika" required></div>
+                            <div class="col-3"><input type="text" id="mapel-kode" class="form-control form-control-sm" placeholder="Kode"></div>
+                            <div class="col-2 d-grid"><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button></div>
                         </form>
                     </div>
                     <div class="app-card p-3">
@@ -538,48 +556,33 @@
                     </div>
                 </div>
 
-                <!-- TAB SISWA -->
                 <div class="tab-pane fade" id="tab-siswa">
                     <div class="app-card p-3 mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="fw-bold mb-0" id="form-siswa-title">Tambah Siswa</h6>
-                            <button type="button" id="btn-batal-edit-siswa" class="btn btn-outline-secondary btn-sm py-0 d-none" onclick="batalEditSiswa()">
-                                Batal Edit
-                            </button>
+                            <button type="button" id="btn-batal-edit-siswa" class="btn btn-outline-secondary btn-sm py-0 d-none" onclick="batalEditSiswa()">Batal Edit</button>
                         </div>
                         <form onsubmit="simpanSiswa(event)" class="row g-2">
                             <input type="hidden" id="siswa-edit-id" value="">
-                            <div class="col-6">
-                                <select id="siswa-kelas" class="form-select form-select-sm" required></select>
-                            </div>
+                            <div class="col-6"><select id="siswa-kelas" class="form-select form-select-sm" required></select></div>
                             <div class="col-6">
                                 <select id="siswa-jk" class="form-select form-select-sm">
                                     <option value="L">Laki-laki (L)</option>
                                     <option value="P">Perempuan (P)</option>
                                 </select>
                             </div>
-                            <div class="col-7">
-                                <input type="text" id="siswa-nama" class="form-control form-control-sm" placeholder="Nama lengkap siswa" required>
-                            </div>
-                            <div class="col-3">
-                                <input type="text" id="siswa-nis" class="form-control form-control-sm" placeholder="NISN/NIS">
-                            </div>
-                            <div class="col-2 d-grid">
-                                <button type="submit" id="btn-simpan-siswa" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button>
-                            </div>
+                            <div class="col-7"><input type="text" id="siswa-nama" class="form-control form-control-sm" placeholder="Nama lengkap siswa" required></div>
+                            <div class="col-3"><input type="text" id="siswa-nis" class="form-control form-control-sm" placeholder="NISN/NIS"></div>
+                            <div class="col-2 d-grid"><button type="submit" id="btn-simpan-siswa" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></button></div>
                         </form>
-
                         <hr class="my-3">
                         <h6 class="fw-bold small mb-1"><i class="bi bi-file-earmark-spreadsheet text-success"></i> Impor Cepat (Copy-Paste Excel)</h6>
                         <small class="text-muted d-block mb-1" style="font-size: 0.72rem;">Format: <b>NISN/NIS;Nama;Jenis Kelamin</b> (bisa juga copy 3 kolom langsung dari Excel)</small>
                         <textarea id="siswa-impor-teks" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh:
 0081234567;Ahmad Fauzi;L
 0087654321;Siti Aminah;P"></textarea>
-                        <button type="button" class="btn btn-success btn-sm w-100" onclick="imporSiswaMassal()">
-                            <i class="bi bi-upload me-1"></i> Impor ke Kelas Terpilih
-                        </button>
+                        <button type="button" class="btn btn-success btn-sm w-100" onclick="imporSiswaMassal()"><i class="bi bi-upload me-1"></i> Impor ke Kelas Terpilih</button>
                     </div>
-
                     <div class="app-card p-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="fw-bold mb-0">Daftar Siswa <span class="badge bg-primary-subtle text-primary" id="count-siswa-label">0</span></h6>
@@ -589,7 +592,6 @@
                     </div>
                 </div>
 
-                <!-- TAB JADWAL MENGAJAR -->
                 <div class="tab-pane fade" id="tab-jadwal">
                     <div class="app-card p-3 mb-3">
                         <h6 class="fw-bold mb-2" id="form-jadwal-title">Tambah Jadwal Mengajar</h6>
@@ -598,12 +600,8 @@
                             <div class="col-6">
                                 <label class="form-label small mb-0 text-muted">Hari</label>
                                 <select id="jadwal-hari" class="form-select form-select-sm">
-                                    <option value="Senin">Senin</option>
-                                    <option value="Selasa">Selasa</option>
-                                    <option value="Rabu">Rabu</option>
-                                    <option value="Kamis">Kamis</option>
-                                    <option value="Jumat">Jumat</option>
-                                    <option value="Sabtu">Sabtu</option>
+                                    <option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option>
+                                    <option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option>
                                 </select>
                             </div>
                             <div class="col-6">
@@ -627,62 +625,38 @@
                                 <select id="jadwal-mapel" class="form-select form-select-sm" required></select>
                             </div>
                             <div class="col-12 mt-2 d-flex gap-2">
-                                <button type="submit" id="btn-simpan-jadwal" class="btn btn-primary btn-sm flex-grow-1">
-                                    <i class="bi bi-plus-circle me-1"></i> Simpan Jadwal
-                                </button>
-                                <button type="button" id="btn-batal-edit-jadwal" class="btn btn-outline-secondary btn-sm d-none" onclick="batalEditJadwal()">
-                                    Batal
-                                </button>
+                                <button type="submit" id="btn-simpan-jadwal" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-plus-circle me-1"></i> Simpan Jadwal</button>
+                                <button type="button" id="btn-batal-edit-jadwal" class="btn btn-outline-secondary btn-sm d-none" onclick="batalEditJadwal()">Batal</button>
                             </div>
                         </form>
                     </div>
-
                     <div class="app-card p-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="fw-bold mb-0">Daftar Jadwal</h6>
                             <select id="filter-jadwal-hari" class="form-select form-select-sm w-auto" onchange="loadJadwal()">
-                                <option value="">Semua Hari</option>
-                                <option value="Senin">Senin</option>
-                                <option value="Selasa">Selasa</option>
-                                <option value="Rabu">Rabu</option>
-                                <option value="Kamis">Kamis</option>
-                                <option value="Jumat">Jumat</option>
-                                <option value="Sabtu">Sabtu</option>
+                                <option value="">Semua Hari</option><option value="Senin">Senin</option><option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option>
                             </select>
                         </div>
                         <div id="list-jadwal"></div>
                     </div>
                 </div>
 
-                <!-- TAB DOKUMEN / ADMINISTRASI PEMBELAJARAN -->
                 <div class="tab-pane fade" id="tab-dokumen">
                     <div class="app-card p-3 mb-3">
                         <h6 class="fw-bold mb-2">Simpan Perangkat Ajar / Dokumen</h6>
                         <form onsubmit="tambahDokumen(event)" class="row g-2">
                             <div class="col-6">
                                 <select id="dok-kategori" class="form-select form-select-sm">
-                                    <option value="ATP">ATP</option>
-                                    <option value="Modul Ajar">Modul Ajar</option>
-                                    <option value="Prota">Prota</option>
-                                    <option value="Prosem">Prosem</option>
-                                    <option value="KKTP">KKTP</option>
-                                    <option value="Lainnya">Lainnya</option>
+                                    <option value="ATP">ATP</option><option value="Modul Ajar">Modul Ajar</option>
+                                    <option value="Prota">Prota</option><option value="Prosem">Prosem</option>
+                                    <option value="KKTP">KKTP</option><option value="Lainnya">Lainnya</option>
                                 </select>
                             </div>
-                            <div class="col-6">
-                                <select id="dok-mapel" class="form-select form-select-sm"></select>
-                            </div>
-                            <div class="col-12">
-                                <input type="text" id="dok-judul" class="form-control form-control-sm" placeholder="Judul dokumen (misal: Modul Ajar Bab 1)" required>
-                            </div>
-                            <div class="col-12">
-                                <input type="url" id="dok-tautan" class="form-control form-control-sm" placeholder="Tautan Google Drive / URL (opsional)">
-                            </div>
-                            <div class="col-12 d-grid">
-                                <button type="submit" class="btn btn-primary btn-sm">
-                                    <i class="bi bi-plus-circle me-1"></i> Simpan Dokumen
-                                </button>
-                            </div>
+                            <div class="col-6"><select id="dok-mapel" class="form-select form-select-sm"></select></div>
+                            <div class="col-12"><input type="text" id="dok-judul" class="form-control form-control-sm" placeholder="Judul dokumen (misal: Modul Ajar Bab 1)" required></div>
+                            <div class="col-12"><input type="url" id="dok-tautan" class="form-control form-control-sm" placeholder="Tautan Google Drive / URL (opsional)"></div>
+                            <div class="col-12 d-grid"><button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i> Simpan Dokumen</button></div>
                         </form>
                     </div>
                     <div class="app-card p-3">
@@ -742,20 +716,15 @@
                             </select>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-sm w-100">
-                        <i class="bi bi-save me-1"></i> Simpan Profil
-                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-save me-1"></i> Simpan Profil</button>
                 </form>
             </div>
 
-            <!-- Backup & Restore Data -->
             <div class="app-card p-3">
                 <h6 class="fw-bold mb-2"><i class="bi bi-shield-check text-success me-1"></i> Backup & Restore Data</h6>
-                <p class="text-muted small mb-3">Cadangkan seluruh data (Kelas, Siswa, Jadwal, Jurnal + Foto, Absensi, Nilai & Dokumen) ke dalam satu file <b>.json</b> agar aman saat ganti HP atau hapus cache browser.</p>
+                <p class="text-muted small mb-3">Cadangkan seluruh data (Kelas, Siswa, Jadwal, Jurnal + Foto, Kegiatan ASN, Absensi, Nilai & Dokumen) ke dalam satu file <b>.json</b>.</p>
                 <div class="d-grid gap-2">
-                    <button type="button" class="btn btn-success btn-sm" onclick="exportBackupJSON()">
-                        <i class="bi bi-download me-1"></i> Download Backup (.json)
-                    </button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportBackupJSON()"><i class="bi bi-download me-1"></i> Download Backup (.json)</button>
                     <label class="btn btn-outline-primary btn-sm mb-0">
                         <i class="bi bi-upload me-1"></i> Pulihkan Data (Restore .json)
                         <input type="file" accept=".json,application/json" class="d-none" onchange="importRestoreJSON(event)">
@@ -766,50 +735,29 @@
 
     </main>
 
-    <!-- NAVIGASI BAWAH (BOTTOM BAR) -->
+    <!-- NAVIGASI BAWAH -->
     <nav class="bottom-nav fixed-bottom d-flex justify-content-around align-items-center">
-        <button class="nav-btn active" onclick="switchPage('dasbor', this)">
-            <i class="bi bi-house-door-fill"></i>
-            <span>Beranda</span>
-        </button>
-        <button class="nav-btn" onclick="switchPage('jurnal', this)">
-            <i class="bi bi-clipboard2-check"></i>
-            <span>Absen/Jurnal</span>
-        </button>
-        <button class="nav-btn" onclick="switchPage('nilai', this)">
-            <i class="bi bi-award"></i>
-            <span>Penilaian</span>
-        </button>
-        <button class="nav-btn" onclick="switchPage('data', this)">
-            <i class="bi bi-folder2-open"></i>
-            <span>Data</span>
-        </button>
-        <button class="nav-btn" onclick="switchPage('pengaturan', this)">
-            <i class="bi bi-gear"></i>
-            <span>Atur</span>
-        </button>
+        <button class="nav-btn active" onclick="switchPage('dasbor', this)"><i class="bi bi-house-door-fill"></i><span>Beranda</span></button>
+        <button class="nav-btn" onclick="switchPage('jurnal', this)"><i class="bi bi-clipboard2-check"></i><span>Absen/Jurnal</span></button>
+        <button class="nav-btn" onclick="switchPage('nilai', this)"><i class="bi bi-award"></i><span>Penilaian</span></button>
+        <button class="nav-btn" onclick="switchPage('data', this)"><i class="bi bi-folder2-open"></i><span>Data</span></button>
+        <button class="nav-btn" onclick="switchPage('pengaturan', this)"><i class="bi bi-gear"></i><span>Atur</span></button>
     </nav>
 
-    <!-- Library Dexie.js untuk Database IndexedDB (via CDN) -->
+    <!-- Library Dexie.js & Bootstrap 5 -->
     <script src="https://unpkg.com/dexie@4.0.10/dist/dexie.js"></script>
-    <!-- Bootstrap 5 JS (untuk Tab menu) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Skema Database Lokal -->
-    <script src="js/db.js"></script>
-    <!-- Logika Pengaturan & Data Master -->
-    <script src="js/master.js"></script>
-    <!-- Logika Jadwal Mengajar -->
-    <script src="js/jadwal.js"></script>
-    <!-- Logika Absensi & Jurnal -->
-    <script src="js/jurnal.js"></script>
-    <!-- Logika Penilaian & Dokumen -->
-    <script src="js/nilai.js"></script>
-    <!-- Logika Backup & Restore JSON -->
-    <script src="js/backup.js"></script>
-    <!-- Logika Cetak Laporan Jurnal & Kehadiran -->
-    <script src="js/laporan.js"></script>
 
-    <!-- Script Dasar UI & Pemuatan Data -->
+    <!-- Modul Aplikasi -->
+    <script src="js/db.js"></script>
+    <script src="js/master.js"></script>
+    <script src="js/jadwal.js"></script>
+    <script src="js/jurnal.js"></script>
+    <script src="js/nilai.js"></script>
+    <script src="js/backup.js"></script>
+    <script src="js/laporan.js"></script>
+    <script src="js/kegiatan_asn.js"></script>
+
     <script>
         const pageTitles = {
             dasbor: 'SiAjar KM',
@@ -819,7 +767,6 @@
             pengaturan: 'Pengaturan Sistem'
         };
 
-        // Fungsi pindah halaman tanpa reload (Single Page App)
         function switchPage(pageId, btnElement) {
             document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
@@ -836,13 +783,12 @@
             }
 
             if (pageId === 'dasbor') loadDashboard();
-            if (pageId === 'jurnal') { initHalamanJurnal(); initHalamanLaporan(); }
+            if (pageId === 'jurnal') { initHalamanJurnal(); initHalamanLaporan(); initHalamanKegiatanASN(); }
             if (pageId === 'nilai') initHalamanNilai();
             if (pageId === 'pengaturan') loadPengaturan();
             if (pageId === 'data') { loadKelas(); loadMapel(); loadSiswa(); loadJadwal(); initDokumen(); }
         }
 
-        // Pintasan dari Beranda ke Tab Jadwal
         function bukaTabJadwal() {
             switchPage('data');
             const tabBtn = document.getElementById('btn-tab-jadwal');
@@ -850,7 +796,6 @@
             loadJadwal();
         }
 
-        // Memuat ringkasan data dari IndexedDB ke Dasbor
         async function loadDashboard() {
             const opsiTanggal = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             document.getElementById('dash-tanggal').textContent = new Date().toLocaleDateString('id-ID', opsiTanggal);
@@ -868,7 +813,6 @@
                 document.getElementById('stat-jadwal').textContent = await db.jadwal.count();
                 document.getElementById('stat-jurnal').textContent = await db.jurnal.count();
 
-                // Tampilkan jadwal hari ini otomatis
                 if (typeof loadJadwalHariIni === 'function') {
                     await loadJadwalHariIni();
                 }
@@ -877,11 +821,9 @@
             }
         }
 
-        // Jalankan saat halaman selesai dimuat
         document.addEventListener('DOMContentLoaded', () => {
             setTimeout(loadDashboard, 150);
 
-            // Daftarkan Service Worker agar aplikasi bisa berjalan offline (PWA)
             if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
                 navigator.serviceWorker.register('./sw.js')
                     .then(() => console.log('Service Worker terdaftar (Offline siap).'))
