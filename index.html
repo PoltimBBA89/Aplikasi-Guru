@@ -226,7 +226,7 @@
         <section id="page-jurnal" class="page-section">
             <ul class="nav nav-pills nav-fill mb-3 bg-white p-1 rounded-3 border" id="jurnal-nav-tabs" role="tablist">
                 <li class="nav-item">
-                    <button class="nav-link active py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-input-jurnal">Input</button>
+                    <button class="nav-link active py-1 px-1 small" id="btn-tab-input-jurnal" data-bs-toggle="pill" data-bs-target="#tab-input-jurnal">Input</button>
                 </li>
                 <li class="nav-item">
                     <button class="nav-link py-1 px-1 small" data-bs-toggle="pill" data-bs-target="#tab-riwayat-jurnal" onclick="loadRiwayatJurnal()">Riwayat</button>
@@ -244,7 +244,8 @@
                 <div class="tab-pane fade show active" id="tab-input-jurnal">
                     <form onsubmit="simpanJurnalDanAbsen(event)">
                         <div class="app-card p-3 mb-3">
-                            <h6 class="fw-bold mb-2"><i class="bi bi-journal-plus text-primary me-1"></i> Informasi Pertemuan</h6>
+                            <input type="hidden" id="jurnal-edit-id" value="">
+                            <h6 class="fw-bold mb-2" id="form-jurnal-title"><i class="bi bi-journal-plus text-primary me-1"></i> Informasi Pertemuan</h6>
                             <div class="row g-2 mb-2">
                                 <div class="col-12">
                                     <label class="form-label small mb-0 text-muted">Tanggal</label>
@@ -296,16 +297,31 @@
                             <div id="list-absen-siswa"></div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
-                            <i class="bi bi-save me-1"></i> Simpan Jurnal & Absensi
-                        </button>
+                        <div class="d-flex gap-2">
+                            <button type="submit" id="btn-simpan-jurnal" class="btn btn-primary flex-grow-1 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Simpan Jurnal & Absensi
+                            </button>
+                            <button type="button" id="btn-batal-edit-jurnal" class="btn btn-outline-secondary d-none" onclick="batalEditJurnal()">
+                                Batal
+                            </button>
+                        </div>
                     </form>
                 </div>
 
-                <!-- TAB RIWAYAT JURNAL -->
+                <!-- TAB RIWAYAT JURNAL (Filter Per Kelas + Detail S/I/A) -->
                 <div class="tab-pane fade" id="tab-riwayat-jurnal">
                     <div class="app-card p-3">
-                        <h6 class="fw-bold mb-2">Riwayat Jurnal & Absensi</h6>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">Riwayat Jurnal & Absensi</h6>
+                            <span class="badge bg-primary-subtle text-primary" id="count-riwayat-jurnal">0 data</span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
+                            <select id="filter-kelas-jurnal" class="form-select" onchange="loadRiwayatJurnal()">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" onclick="resetFilterKelasJurnal()">Semua</button>
+                        </div>
                         <div id="list-riwayat-jurnal"></div>
                     </div>
                 </div>
@@ -313,8 +329,9 @@
                 <!-- TAB JURNAL KEGIATAN HARIAN ASN -->
                 <div class="tab-pane fade" id="tab-kegiatan-asn">
                     <form onsubmit="simpanKegiatanASN(event)">
-                        <div class="app-card p-3 mb-3">
-                            <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-briefcase-fill me-1"></i> Input Kegiatan Harian ASN</h6>
+                        <div class="app-card p-3 mb-3" id="form-asn-card">
+                            <input type="hidden" id="asn-edit-id" value="">
+                            <h6 class="fw-bold mb-2 text-primary" id="form-asn-title"><i class="bi bi-briefcase-fill me-1"></i> Input Kegiatan Harian ASN</h6>
                             <div class="row g-2 mb-2">
                                 <div class="col-12">
                                     <label class="form-label small mb-0 text-muted">Tanggal</label>
@@ -359,13 +376,26 @@
                                 </div>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold mb-3">
-                            <i class="bi bi-save me-1"></i> Simpan Kegiatan ASN
-                        </button>
+                        <div class="d-flex gap-2 mb-3">
+                            <button type="submit" id="btn-simpan-asn" class="btn btn-primary flex-grow-1 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Simpan Kegiatan ASN
+                            </button>
+                            <button type="button" id="btn-batal-edit-asn" class="btn btn-outline-secondary d-none" onclick="batalEditKegiatanASN()">
+                                Batal
+                            </button>
+                        </div>
                     </form>
 
                     <div class="app-card p-3">
-                        <h6 class="fw-bold mb-2">Riwayat Kegiatan Harian ASN</h6>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">Riwayat Kegiatan Harian ASN</h6>
+                            <span class="badge bg-primary-subtle text-primary" id="count-riwayat-asn">0 data</span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text bg-light"><i class="bi bi-calendar-month"></i></span>
+                            <input type="month" id="filter-bulan-asn" class="form-control" onchange="loadRiwayatKegiatanASN()">
+                            <button type="button" class="btn btn-outline-secondary" onclick="resetFilterBulanASN()">Semua</button>
+                        </div>
                         <div id="list-riwayat-asn"></div>
                     </div>
                 </div>
@@ -373,13 +403,13 @@
                 <!-- TAB LAPORAN & CETAK PDF -->
                 <div class="tab-pane fade" id="tab-laporan-jurnal">
                     <div class="app-card p-3 mb-3" id="form-filter-laporan">
-                        <h6 class="fw-bold mb-2"><i class="bi bi-printer text-primary me-1"></i> Cetak Laporan</h6>
+                        <h6 class="fw-bold mb-2"><i class="bi bi-printer text-primary me-1"></i> Cetak & Export Laporan</h6>
                         <div class="row g-2 mb-2">
                             <div class="col-12">
                                 <label class="form-label small mb-0 text-muted">Jenis Laporan</label>
                                 <select id="lap-jenis" class="form-select form-select-sm" onchange="toggleOpsiFotoLaporan()">
                                     <option value="jurnal">Jurnal Mengajar Guru (Landscape)</option>
-                                    <option value="rekap">Rekapitulasi Kehadiran Siswa (Portrait)</option>
+                                    <option value="rekap">Rekapitulasi Kehadiran Siswa (Landscape)</option>
                                     <option value="asn">Jurnal Kegiatan Harian ASN (Landscape)</option>
                                 </select>
                             </div>
@@ -406,9 +436,14 @@
                                 </div>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold" onclick="tampilkanPratinjauLaporan()">
-                            <i class="bi bi-eye me-1"></i> Tampilkan Pratinjau Laporan
-                        </button>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="tampilkanPratinjauLaporan()">
+                                <i class="bi bi-eye me-1"></i> Tampilkan Pratinjau Laporan
+                            </button>
+                            <button type="button" class="btn btn-outline-success btn-sm fw-semibold" onclick="exportAbsensiCSV()">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Excel (.csv) Rekap Absensi
+                            </button>
+                        </div>
                     </div>
 
                     <div class="app-card p-3 d-none" id="laporan-preview-card">
@@ -490,7 +525,7 @@
 
                 <div class="tab-pane fade" id="tab-rekap-nilai">
                     <div class="app-card p-3 mb-3">
-                        <div class="row g-2">
+                        <div class="row g-2 mb-2">
                             <div class="col-6">
                                 <label class="form-label small mb-0 text-muted">Kelas</label>
                                 <select id="rekap-kelas" class="form-select form-select-sm" onchange="loadRekapNilai()"></select>
@@ -500,6 +535,9 @@
                                 <select id="rekap-mapel" class="form-select form-select-sm" onchange="loadRekapNilai()"></select>
                             </div>
                         </div>
+                        <button type="button" class="btn btn-success btn-sm w-100 fw-semibold" onclick="exportRekapNilaiCSV()">
+                            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Excel (.csv) Rekap Nilai
+                        </button>
                     </div>
                     <div class="app-card p-3">
                         <h6 class="fw-bold mb-2">Rekap Nilai Akhir</h6>
@@ -757,6 +795,7 @@
     <script src="js/backup.js"></script>
     <script src="js/laporan.js"></script>
     <script src="js/kegiatan_asn.js"></script>
+    <script src="js/export.js"></script>
 
     <script>
         const pageTitles = {
