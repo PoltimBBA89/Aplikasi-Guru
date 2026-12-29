@@ -261,8 +261,12 @@
                                 </div>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label small mb-0 text-muted">Materi / Tujuan Pembelajaran</label>
-                                <textarea id="jurnal-materi" class="form-control form-control-sm" rows="2" placeholder="Tuliskan materi yang diajarkan..." required></textarea>
+                                <label class="form-label small mb-0 text-muted">Tujuan Pembelajaran</label>
+                                <textarea id="jurnal-tujuan" class="form-control form-control-sm" rows="2" placeholder="Tuliskan tujuan pembelajaran..." required></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0 text-muted">Materi Pokok / Sub Materi</label>
+                                <input type="text" id="jurnal-materi" class="form-control form-control-sm" placeholder="Contoh: Hukum Newton tentang Gerak" required>
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
@@ -638,7 +642,9 @@
                         <hr class="my-3">
                         <h6 class="fw-bold small mb-1"><i class="bi bi-file-earmark-spreadsheet text-success"></i> Impor Cepat (Copy-Paste Excel)</h6>
                         <small class="text-muted d-block mb-1" style="font-size: 0.72rem;">Format: <b>NISN/NIS;Nama;Jenis Kelamin</b> (bisa juga copy 3 kolom langsung dari Excel)</small>
-                        <textarea id="siswa-impor-teks" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh:&#10;0081234567;Ahmad Fauzi;L&#10;0087654321;Siti Aminah;P"></textarea>
+                        <textarea id="siswa-impor-teks" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh:
+0081234567;Ahmad Fauzi;L
+0087654321;Siti Aminah;P"></textarea>
                         <button type="button" class="btn btn-success btn-sm w-100" onclick="imporSiswaMassal()"><i class="bi bi-upload me-1"></i> Impor ke Kelas Terpilih</button>
                     </div>
                     <div class="app-card p-3">
