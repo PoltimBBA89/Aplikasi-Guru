@@ -279,12 +279,23 @@
                                 </div>
                             </div>
                             <div class="mt-2 pt-2 border-top">
-                                <label class="form-label small fw-semibold mb-1 text-primary"><i class="bi bi-camera me-1"></i> Dokumentasi Mengajar (opsional)</label>
-                                <input type="file" id="jurnal-foto" class="form-control form-control-sm" accept="image/*" onchange="prosesFotoDokumentasi(event)">
+                                <label class="form-label small fw-semibold mb-1 text-primary d-block">
+                                    <i class="bi bi-camera me-1"></i> Dokumentasi Mengajar (opsional)
+                                </label>
+                                <div class="d-flex gap-2">
+                                    <label class="btn btn-outline-primary btn-sm flex-fill mb-0">
+                                        <i class="bi bi-camera-fill me-1"></i> Kamera
+                                        <input type="file" id="jurnal-foto-kamera" class="d-none" accept="image/*" capture="environment" onchange="prosesFotoDokumentasi(event)">
+                                    </label>
+                                    <label class="btn btn-outline-success btn-sm flex-fill mb-0">
+                                        <i class="bi bi-images me-1"></i> Galeri
+                                        <input type="file" id="jurnal-foto" class="d-none" accept="image/*" onchange="prosesFotoDokumentasi(event)">
+                                    </label>
+                                </div>
                                 <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Foto otomatis dikompresi agar penyimpanan HP tetap ringan.</small>
                                 <div id="jurnal-foto-wrap" class="mt-2 position-relative d-none">
                                     <img id="jurnal-foto-preview" src="" alt="Preview Dokumentasi" class="img-fluid rounded border w-100" style="max-height: 200px; object-fit: cover;">
-                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoSementara()" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoSementara(); const fk = document.getElementById('jurnal-foto-kamera'); if (fk) fk.value='';" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -367,12 +378,23 @@
                                 <textarea id="asn-tindak-lanjut" class="form-control form-control-sm" rows="2" placeholder="Rencana tindak lanjut berikutnya..."></textarea>
                             </div>
                             <div class="mt-2 pt-2 border-top">
-                                <label class="form-label small fw-semibold mb-1 text-primary"><i class="bi bi-camera me-1"></i> Dokumentasi Kegiatan (opsional)</label>
-                                <input type="file" id="asn-foto" class="form-control form-control-sm" accept="image/*" onchange="prosesFotoKegiatanASN(event)">
+                                <label class="form-label small fw-semibold mb-1 text-primary d-block">
+                                    <i class="bi bi-camera me-1"></i> Dokumentasi Kegiatan (opsional)
+                                </label>
+                                <div class="d-flex gap-2">
+                                    <label class="btn btn-outline-primary btn-sm flex-fill mb-0">
+                                        <i class="bi bi-camera-fill me-1"></i> Kamera
+                                        <input type="file" id="asn-foto-kamera" class="d-none" accept="image/*" capture="environment" onchange="prosesFotoKegiatanASN(event)">
+                                    </label>
+                                    <label class="btn btn-outline-success btn-sm flex-fill mb-0">
+                                        <i class="bi bi-images me-1"></i> Galeri
+                                        <input type="file" id="asn-foto" class="d-none" accept="image/*" onchange="prosesFotoKegiatanASN(event)">
+                                    </label>
+                                </div>
                                 <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Foto otomatis dikompresi agar penyimpanan HP tetap ringan.</small>
                                 <div id="asn-foto-wrap" class="mt-2 position-relative d-none">
                                     <img id="asn-foto-preview" src="" alt="Preview Kegiatan" class="img-fluid rounded border w-100" style="max-height: 200px; object-fit: cover;">
-                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoAsnSementara()" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-2" onclick="hapusFotoAsnSementara(); const af = document.getElementById('asn-foto-kamera'); if (af) af.value='';" title="Hapus foto"><i class="bi bi-x-lg"></i></button>
                                 </div>
                             </div>
                         </div>
