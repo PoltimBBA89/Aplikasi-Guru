@@ -58,15 +58,23 @@ function formatTanggalIndo(tglStr) {
     return `${parseInt(parts[2], 10)} ${bulan[bIdx] || parts[1]} ${parts[0]}`;
 }
 
+function formatTanggalSingkat(tglStr) {
+    if (!tglStr) return '-';
+    const parts = tglStr.split('-');
+    if (parts.length !== 3) return tglStr;
+    const yy = parts[0].slice(-2);
+    return `${parts[2]}/${parts[1]}/${yy}`;
+}
+
 function buatBlokTandaTangan(profil) {
     const tglCetak = new Date().toLocaleDateString('id-ID', {
         day: 'numeric', month: 'long', year: 'numeric'
     });
-    const ksNama = profil?.ks_nama || '_________________________';
-    const ksNip = profil?.ks_nip ? `NIP. ${profil.ks_nip}` : 'NIP. -';
-    const ksPangkat = profil?.ks_pangkat || '';
+    const ksNama = profil?.nama_ks || '_________________________';
+    const ksNip = profil?.nip_ks ? `NIP. ${profil.nip_ks}` : 'NIP. -';
+    const ksPangkat = profil?.pangkat_ks || '';
     const guruNama = profil?.nama_guru || '_________________________';
-    const guruNip = profil?.nip ? `NIP. ${profil.nip}` : 'NIP. -';
+    const guruNip = profil?.nip_guru ? `NIP. ${profil.nip_guru}` : 'NIP. -';
 
     return `
     <div style="margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; page-break-inside: avoid;">
@@ -124,8 +132,8 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
     const mapMapel = Object.fromEntries(semuaMapel.map(m => [m.id, m.nama_mapel]));
 
     let data = semuaJurnal.filter(j => {
-        if (kelasId && String(j.kelas_id) !== String(kelasId)) return false;
-        if (mapelId && String(j.mapel_id) !== String(mapelId)) return false;
+        if (kelasId && String(j.id_kelas) !== String(kelasId)) return false;
+        if (mapelId && String(j.id_mapel) !== String(mapelId)) return false;
         if (tglMulai && j.tanggal < tglMulai) return false;
         if (tglSelesai && j.tanggal > tglSelesai) return false;
         return true;
@@ -134,7 +142,7 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
     data.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || a.id - b.id);
 
     const rows = data.map((j, idx) => {
-        const abs = semuaAbsen.filter(a => a.jurnal_id === j.id);
+        const abs = semuaAbsen.filter(a => a.id_jurnal === j.id);
         const h = abs.filter(a => a.status === 'H').length;
         const s = abs.filter(a => a.status === 'S').length;
         const i = abs.filter(a => a.status === 'I').length;
@@ -144,8 +152,8 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
         <tr>
             <td style="text-align:center;">${idx + 1}</td>
             <td style="white-space:nowrap;">${formatTanggalIndo(j.tanggal)}</td>
-            <td style="text-align:center;">${mapKelas[j.kelas_id] || '-'}</td>
-            <td>${mapMapel[j.mapel_id] || '-'}</td>
+            <td style="text-align:center;">${mapKelas[j.id_kelas] || '-'}</td>
+            <td>${mapMapel[j.id_mapel] || '-'}</td>
             <td>${j.tujuan_pembelajaran || '-'}</td>
             <td>${j.materi || '-'}</td>
             <td style="text-align:center; white-space:nowrap;">H:${h} S:${s} I:${i} A:${a}</td>
@@ -165,7 +173,7 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
         <div style="font-size: 11px; margin-bottom: 8px; display: flex; justify-content: space-between;">
             <div>
                 <strong>Nama Guru:</strong> ${profil.nama_guru || '-'}<br>
-                <strong>NIP / NUPTK:</strong> ${profil.nip || '-'}
+                <strong>NIP / NUPTK:</strong> ${profil.nip_guru || '-'}
             </div>
             <div style="text-align: right;">
                 <strong>Kelas:</strong> ${kelasId ? (mapKelas[kelasId] || '-') : 'Semua Kelas'}<br>
@@ -204,47 +212,51 @@ async function renderLaporanRekapAbsen(profil, kelasId, mapelId, tglMulai, tglSe
 
     const [kelasObj, siswaList, semuaJurnal, semuaAbsen, semuaMapel] = await Promise.all([
         db.kelas.get(Number(kelasId)),
-        db.siswa.where('kelas_id').equals(Number(kelasId)).sortBy('nama'),
-        db.jurnal.where('kelas_id').equals(Number(kelasId)).toArray(),
-        db.absensi.where('kelas_id').equals(Number(kelasId)).toArray(),
+        db.siswa.where('id_kelas').equals(Number(kelasId)).sortBy('nama_siswa'),
+        db.jurnal.where('id_kelas').equals(Number(kelasId)).toArray(),
+        db.absensi.where('id_kelas').equals(Number(kelasId)).toArray(),
         db.mapel.toArray()
     ]);
 
     const mapMapel = Object.fromEntries(semuaMapel.map(m => [m.id, m.nama_mapel]));
 
     let jurnalList = semuaJurnal.filter(j => {
-        if (mapelId && String(j.mapel_id) !== String(mapelId)) return false;
+        if (mapelId && String(j.id_mapel) !== String(mapelId)) return false;
         if (tglMulai && j.tanggal < tglMulai) return false;
         if (tglSelesai && j.tanggal > tglSelesai) return false;
         return true;
     });
     jurnalList.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || a.id - b.id);
 
+    // Header tanggal vertikal agar kolom ringkas saat pertemuan banyak
     const headerPertemuan = jurnalList.map(j => {
-        const parts = (j.tanggal || '').split('-');
-        const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : j.tanggal;
-        return `<th style="font-size:9px; min-width:30px;">${label}</th>`;
+        return `
+        <th style="width: 24px; min-width: 22px; padding: 6px 2px; vertical-align: middle; text-align: center;">
+            <div style="writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 9px; line-height: 1; margin: 0 auto;">
+                ${formatTanggalSingkat(j.tanggal)}
+            </div>
+        </th>`;
     }).join('');
 
     const rows = siswaList.map((s, idx) => {
         let h = 0, sk = 0, iz = 0, al = 0;
         const selPertemuan = jurnalList.map(j => {
-            const found = semuaAbsen.find(a => a.jurnal_id === j.id && a.siswa_id === s.id);
+            const found = semuaAbsen.find(a => a.id_jurnal === j.id && a.id_siswa === s.id);
             const st = found ? found.status : '-';
             if (st === 'H') h++;
             if (st === 'S') sk++;
             if (st === 'I') iz++;
             if (st === 'A') al++;
-            return `<td style="text-align:center;">${st}</td>`;
+            return `<td style="text-align:center; padding: 3px 2px; width: 24px;">${st}</td>`;
         }).join('');
 
         return `
         <tr>
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="white-space:nowrap;">${s.nis || '-'}</td>
-            <td style="white-space:nowrap;">${s.nama}</td>
-            <td style="text-align:center;">${s.jk || '-'}</td>
-            ${selPertemuan}
+            <td style="white-space:nowrap;">${s.nisn || s.nis || '-'}</td>
+            <td style="white-space:nowrap;">${s.nama_siswa || '-'}</td>
+            <td style="text-align:center;">${jurnalList.length}</td>
+            ${jurnalList.length > 0 ? selPertemuan : '<td style="text-align:center;">-</td>'}
             <td style="text-align:center; font-weight:bold;">${h}</td>
             <td style="text-align:center;">${sk}</td>
             <td style="text-align:center;">${iz}</td>
@@ -264,22 +276,22 @@ async function renderLaporanRekapAbsen(profil, kelasId, mapelId, tglMulai, tglSe
                 <thead style="background-color: #dbeafe;">
                     <tr style="text-align: center;">
                         <th rowspan="2">No</th>
-                        <th rowspan="2">NIS/NISN</th>
+                        <th rowspan="2">NISN/NIS</th>
                         <th rowspan="2">Nama Siswa</th>
-                        <th rowspan="2">L/P</th>
+                        <th rowspan="2">Jumlah<br>Pertemuan</th>
                         <th colspan="${Math.max(jurnalList.length, 1)}">Tanggal Pertemuan</th>
-                        <th colspan="4">Jumlah</th>
+                        <th colspan="4">Jumlah Kehadiran</th>
                     </tr>
                     <tr style="text-align: center;">
                         ${jurnalList.length > 0 ? headerPertemuan : '<th>-</th>'}
-                        <th>H</th>
-                        <th>S</th>
-                        <th>I</th>
-                        <th>A</th>
+                        <th style="width:24px;">H</th>
+                        <th style="width:24px;">S</th>
+                        <th style="width:24px;">I</th>
+                        <th style="width:24px;">A</th>
                     </tr>
                 </thead>
                 <tbody>
-                    ${rows || `<tr><td colspan="${jurnalList.length + 8}" style="text-align:center; padding:12px;">Belum ada data siswa di kelas ini.</td></tr>`}
+                    ${rows || `<tr><td colspan="${Math.max(jurnalList.length, 1) + 8}" style="text-align:center; padding:12px;">Belum ada data siswa di kelas ini.</td></tr>`}
                 </tbody>
             </table>
         </div>
@@ -320,7 +332,7 @@ async function renderLaporanASN(profil, tglMulai, tglSelesai, sertakanFoto) {
         </div>
         <div style="font-size: 11px; margin-bottom: 8px;">
             <strong>Nama:</strong> ${profil.nama_guru || '-'}  | 
-            <strong>NIP:</strong> ${profil.nip || '-'}  | 
+            <strong>NIP:</strong> ${profil.nip_guru || '-'}  | 
             <strong>TA / Semester:</strong> ${profil.tahun_ajaran || '-'} / ${profil.semester || '-'}
         </div>
         <div class="table-responsive">

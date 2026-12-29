@@ -52,7 +52,7 @@ async function muatSiswaUntukAbsen(dataAbsensiLama = null) {
         return;
     }
 
-    const siswaList = await db.siswa.where('kelas_id').equals(kelasId).sortBy('nama');
+    const siswaList = await db.siswa.where('id_kelas').equals(kelasId).sortBy('nama_siswa');
     badgeJumlah.textContent = `${siswaList.length} siswa`;
 
     if (siswaList.length === 0) {
@@ -63,17 +63,21 @@ async function muatSiswaUntukAbsen(dataAbsensiLama = null) {
     const mapAbsen = {};
     if (Array.isArray(dataAbsensiLama)) {
         dataAbsensiLama.forEach(a => {
-            mapAbsen[a.siswa_id] = a.status;
+            mapAbsen[a.id_siswa] = a.status;
         });
     }
 
     container.innerHTML = siswaList.map((s, idx) => {
         const statusAktif = mapAbsen[s.id] || 'H';
+        const namaTampil = s.nama_siswa || '-';
+        const nisTampil = s.nisn || s.nis || '-';
+        const jkTampil = s.jk || s.jenis_kelamin || 'L';
+
         return `
         <div class="d-flex align-items-center justify-content-between py-2 border-bottom absen-row" data-siswa-id="${s.id}">
             <div class="me-2" style="min-width: 0;">
-                <div class="small fw-semibold text-truncate">${idx + 1}. ${s.nama}</div>
-                <div class="text-muted" style="font-size: 0.7rem;">${s.nis || '-'} • ${s.jk || 'L'}</div>
+                <div class="small fw-semibold text-truncate">${idx + 1}. ${namaTampil}</div>
+                <div class="text-muted" style="font-size: 0.7rem;">${nisTampil} • ${jkTampil}</div>
             </div>
             <div class="btn-group btn-group-sm flex-shrink-0" role="group">
                 <input type="radio" class="btn-check" name="absen_${s.id}" id="absen_${s.id}_H" value="H" ${statusAktif === 'H' ? 'checked' : ''}>
@@ -164,8 +168,8 @@ async function simpanJurnalDanAbsen(event) {
 
     const dataJurnal = {
         tanggal,
-        kelas_id: kelasId,
-        mapel_id: mapelId,
+        id_kelas: kelasId,
+        id_mapel: mapelId,
         tujuan_pembelajaran: tujuanPembelajaran,
         materi,
         status,
@@ -178,7 +182,7 @@ async function simpanJurnalDanAbsen(event) {
         if (editId) {
             jurnalId = Number(editId);
             await db.jurnal.update(jurnalId, dataJurnal);
-            await db.absensi.where('jurnal_id').equals(jurnalId).delete();
+            await db.absensi.where('id_jurnal').equals(jurnalId).delete();
         } else {
             jurnalId = await db.jurnal.add(dataJurnal);
         }
@@ -190,9 +194,9 @@ async function simpanJurnalDanAbsen(event) {
             const checked = row.querySelector(`input[name="absen_${siswaId}"]:checked`);
             const statusAbsen = checked ? checked.value : 'H';
             absenItems.push({
-                jurnal_id: jurnalId,
-                siswa_id: siswaId,
-                kelas_id: kelasId,
+                id_jurnal: jurnalId,
+                id_siswa: siswaId,
+                id_kelas: kelasId,
                 tanggal,
                 status: statusAbsen
             });
@@ -216,12 +220,12 @@ async function editJurnal(id) {
     const j = await db.jurnal.get(id);
     if (!j) return;
 
-    const absenList = await db.absensi.where('jurnal_id').equals(id).toArray();
+    const absenList = await db.absensi.where('id_jurnal').equals(id).toArray();
 
     document.getElementById('jurnal-edit-id').value = j.id;
     document.getElementById('jurnal-tanggal').value = j.tanggal;
-    document.getElementById('jurnal-kelas').value = j.kelas_id;
-    document.getElementById('jurnal-mapel').value = j.mapel_id;
+    document.getElementById('jurnal-kelas').value = j.id_kelas;
+    document.getElementById('jurnal-mapel').value = j.id_mapel;
     document.getElementById('jurnal-tujuan').value = j.tujuan_pembelajaran || '';
     document.getElementById('jurnal-materi').value = j.materi || '';
     document.getElementById('jurnal-status').value = j.status || 'Terlaksana';
@@ -263,7 +267,7 @@ function batalEditJurnal() {
 
 async function hapusJurnal(id) {
     if (!confirm('Hapus data jurnal dan absensi pertemuan ini?')) return;
-    await db.absensi.where('jurnal_id').equals(id).delete();
+    await db.absensi.where('id_jurnal').equals(id).delete();
     await db.jurnal.delete(id);
     await loadRiwayatJurnal();
     if (typeof loadDashboard === 'function') loadDashboard();
@@ -292,11 +296,11 @@ async function loadRiwayatJurnal() {
 
     const mapKelas = Object.fromEntries(semuaKelas.map(k => [k.id, k.nama_kelas]));
     const mapMapel = Object.fromEntries(semuaMapel.map(m => [m.id, m.nama_mapel]));
-    const mapSiswa = Object.fromEntries(semuaSiswa.map(s => [s.id, s.nama]));
+    const mapSiswa = Object.fromEntries(semuaSiswa.map(s => [s.id, s.nama_siswa]));
 
     let filtered = semuaJurnal;
     if (filterKelas) {
-        filtered = filtered.filter(j => String(j.kelas_id) === String(filterKelas));
+        filtered = filtered.filter(j => String(j.id_kelas) === String(filterKelas));
     }
 
     filtered.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.id - a.id);
@@ -309,11 +313,11 @@ async function loadRiwayatJurnal() {
     }
 
     container.innerHTML = filtered.map(j => {
-        const absenPertemuan = semuaAbsen.filter(a => a.jurnal_id === j.id);
+        const absenPertemuan = semuaAbsen.filter(a => a.id_jurnal === j.id);
         const hCount = absenPertemuan.filter(a => a.status === 'H').length;
-        const sList = absenPertemuan.filter(a => a.status === 'S').map(a => mapSiswa[a.siswa_id] || 'Siswa');
-        const iList = absenPertemuan.filter(a => a.status === 'I').map(a => mapSiswa[a.siswa_id] || 'Siswa');
-        const aList = absenPertemuan.filter(a => a.status === 'A').map(a => mapSiswa[a.siswa_id] || 'Siswa');
+        const sList = absenPertemuan.filter(a => a.status === 'S').map(a => mapSiswa[a.id_siswa] || 'Siswa');
+        const iList = absenPertemuan.filter(a => a.status === 'I').map(a => mapSiswa[a.id_siswa] || 'Siswa');
+        const aList = absenPertemuan.filter(a => a.status === 'A').map(a => mapSiswa[a.id_siswa] || 'Siswa');
 
         const detailSIA = [];
         if (sList.length > 0) detailSIA.push(`<div class="text-warning-emphasis" style="font-size:0.75rem;"><strong>Sakit (${sList.length}):</strong> ${sList.join(', ')}</div>`);
@@ -324,7 +328,7 @@ async function loadRiwayatJurnal() {
         <div class="border rounded-3 p-2 mb-2 bg-white shadow-sm">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="fw-bold small text-primary">${mapKelas[j.kelas_id] || '-'} • ${mapMapel[j.mapel_id] || '-'}</div>
+                    <div class="fw-bold small text-primary">${mapKelas[j.id_kelas] || '-'} • ${mapMapel[j.id_mapel] || '-'}</div>
                     <div class="text-muted" style="font-size: 0.72rem;">
                         <i class="bi bi-calendar3 me-1"></i>${j.tanggal} • <span class="badge bg-light text-dark border">${j.status || 'Terlaksana'}</span>
                     </div>
