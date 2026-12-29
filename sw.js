@@ -1,5 +1,5 @@
 // sw.js - Service Worker untuk Caching Offline
-const CACHE_NAME = 'admin-guru-v8';
+const CACHE_NAME = 'admin-guru-v9';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
