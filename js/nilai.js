@@ -119,7 +119,7 @@ async function loadKomponenNilai() {
 
 async function hapusKomponenNilai(idKomponen) {
     if (!confirm('Hapus komponen penilaian ini beserta seluruh nilai siswa di dalamnya?')) return;
-    await db.nilai_siswa.where('id_komponen').equals(idKomponen).delete();
+    await db.nilai.where('id_komponen').equals(idKomponen).delete();
     await db.komponen_nilai.delete(idKomponen);
     await loadKomponenNilai();
     await loadRekapNilai();
@@ -138,7 +138,7 @@ async function bukaInputSkor(idKomponen) {
     let siswaList = await db.siswa.where('id_kelas').equals(komponen.id_kelas).toArray();
     siswaList.sort((a, b) => a.nama_siswa.localeCompare(b.nama_siswa));
 
-    const nilaiTersimpan = await db.nilai_siswa.where('id_komponen').equals(komponen.id).toArray();
+    const nilaiTersimpan = await db.nilai.where('id_komponen').equals(komponen.id).toArray();
     const nilaiMap = Object.fromEntries(nilaiTersimpan.map(n => [n.id_siswa, n.skor]));
 
     const container = document.getElementById('list-input-skor-siswa');
@@ -171,8 +171,11 @@ async function simpanSemuaSkor(event) {
     const idKomponen = Number(document.getElementById('input-skor-komponen-id').value);
     if (!idKomponen) return;
 
+    const komponen = await db.komponen_nilai.get(idKomponen);
+    if (!komponen) return;
+
     // Hapus nilai lama untuk komponen ini lalu simpan nilai terbaru
-    await db.nilai_siswa.where('id_komponen').equals(idKomponen).delete();
+    await db.nilai.where('id_komponen').equals(idKomponen).delete();
 
     const inputs = document.querySelectorAll('.input-skor-item');
     const dataBaru = [];
@@ -182,13 +185,15 @@ async function simpanSemuaSkor(event) {
             dataBaru.push({
                 id_komponen: idKomponen,
                 id_siswa: Number(inp.getAttribute('data-siswa-id')),
+                id_kelas: komponen.id_kelas,
+                id_mapel: komponen.id_mapel,
                 skor: Number(val)
             });
         }
     });
 
     if (dataBaru.length > 0) {
-        await db.nilai_siswa.bulkAdd(dataBaru);
+        await db.nilai.bulkAdd(dataBaru);
     }
 
     alert(`${dataBaru.length} nilai siswa berhasil disimpan!`);
@@ -227,7 +232,7 @@ async function loadRekapNilai() {
         return;
     }
 
-    const allNilai = await db.nilai_siswa.toArray();
+    const allNilai = await db.nilai.toArray();
     const nilaiByKomp = {};
     allNilai.forEach(n => {
         if (!nilaiByKomp[n.id_komponen]) nilaiByKomp[n.id_komponen] = {};

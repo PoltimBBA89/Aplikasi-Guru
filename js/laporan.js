@@ -58,6 +58,39 @@ function formatTanggalIndo(tglStr) {
     return `${parseInt(parts[2], 10)} ${bulan[bIdx] || parts[1]} ${parts[0]}`;
 }
 
+function formatHariTanggalIndo(tglStr) {
+    if (!tglStr) return '-';
+    const d = new Date(tglStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return formatTanggalIndo(tglStr);
+    const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    return `${hari[d.getDay()]},<br>${formatTanggalIndo(tglStr)}`;
+}
+
+function formatPeriodeBulanTahun(tglMulai, tglSelesai, data) {
+    const bulan = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const ambilBulanTahun = str => {
+        if (!str) return null;
+        const p = str.split('-');
+        if (p.length !== 3) return null;
+        return `${bulan[parseInt(p[1], 10) - 1] || p[1]} ${p[0]}`;
+    };
+
+    if (tglMulai && tglSelesai) {
+        const b1 = ambilBulanTahun(tglMulai);
+        const b2 = ambilBulanTahun(tglSelesai);
+        if (b1 && b2) return b1 === b2 ? b1 : `${b1} - ${b2}`;
+    }
+    if (tglMulai) return ambilBulanTahun(tglMulai) || formatTanggalIndo(tglMulai);
+    if (tglSelesai) return ambilBulanTahun(tglSelesai) || formatTanggalIndo(tglSelesai);
+    if (Array.isArray(data) && data.length > 0 && data[0].tanggal) {
+        return ambilBulanTahun(data[0].tanggal) || '-';
+    }
+    return new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
 function formatTanggalSingkat(tglStr) {
     if (!tglStr) return '-';
     const parts = tglStr.split('-');
@@ -308,46 +341,69 @@ async function renderLaporanASN(profil, tglMulai, tglSelesai, sertakanFoto) {
     });
     data.sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || (a.waktu_mulai || '').localeCompare(b.waktu_mulai || ''));
 
-    const rows = data.map((k, idx) => `
+    const periodeText = formatPeriodeBulanTahun(tglMulai, tglSelesai, data);
+
+    const rows = data.map((k, idx) => {
+        const fotoSrc = k.dokumentasi || k.foto || '';
+        return `
         <tr>
             <td style="text-align:center;">${idx + 1}</td>
-            <td style="white-space:nowrap;">${formatTanggalIndo(k.tanggal)}</td>
+            <td style="white-space:nowrap;">${formatHariTanggalIndo(k.tanggal)}</td>
             <td style="text-align:center; white-space:nowrap;">${k.waktu_mulai || '-'} - ${k.waktu_selesai || '-'}</td>
             <td>${k.tempat || '-'}</td>
             <td>${k.uraian || '-'}</td>
             <td>${k.hasil || '-'}</td>
             <td>${k.refleksi || '-'}</td>
             <td>${k.tindak_lanjut || '-'}</td>
-            ${sertakanFoto ? `<td style="text-align:center;">${k.foto ? `<img src="${k.foto}" style="max-width:90px; max-height:65px; object-fit:cover;">` : '-'}</td>` : ''}
-        </tr>
-    `).join('');
+            ${sertakanFoto ? `<td style="text-align:center;">${fotoSrc ? `<img src="${fotoSrc}" style="max-width:110px; max-height:75px; object-fit:cover;">` : '-'}</td>` : ''}
+        </tr>`;
+    }).join('');
 
     return `
     <div style="font-family: Arial, sans-serif; color: #000;">
-        <div style="text-align: center; margin-bottom: 12px;">
-            <div style="font-size: 11px; font-weight: bold;">PEMERINTAH PROVINSI SULAWESI TENGGARA</div>
-            <div style="font-size: 11px; font-weight: bold;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
-            <h5 style="margin: 2px 0; font-weight: bold; text-transform: uppercase;">Jurnal Kegiatan Harian ASN</h5>
-            <div style="font-size: 12px; font-weight: bold;">${profil.nama_sekolah || '-'}</div>
+        <div style="text-align: center; margin-bottom: 10px;">
+            <div style="font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px;">
+                JURNAL KEGIATAN HARIAN APARATUR SIPIL NEGARA (ASN)
+            </div>
+            <div style="font-size: 11px; font-weight: bold; text-transform: uppercase;">
+                LINGKUP DINAS PENDIDIKAN DAN KEBUDAYAAN PROV. SULAWESI TENGGARA
+            </div>
         </div>
-        <div style="font-size: 11px; margin-bottom: 8px;">
-            <strong>Nama:</strong> ${profil.nama_guru || '-'}  | 
-            <strong>NIP:</strong> ${profil.nip_guru || '-'}  | 
-            <strong>TA / Semester:</strong> ${profil.tahun_ajaran || '-'} / ${profil.semester || '-'}
+        <div style="display: flex; justify-content: center; margin-bottom: 10px;">
+            <table style="border: none; border-collapse: collapse; font-size: 11px;">
+                <tr>
+                    <td style="padding: 1px 8px 1px 0;">Satuan Pendidikan</td>
+                    <td style="padding: 1px 6px;">:</td>
+                    <td style="padding: 1px 0;">${profil.nama_sekolah || '-'}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 1px 8px 1px 0; vertical-align: top;">Nama ASN (Guru)</td>
+                    <td style="padding: 1px 6px; vertical-align: top;">:</td>
+                    <td style="padding: 1px 0;">
+                        <div style="font-weight: bold;">${profil.nama_guru || '-'}</div>
+                        <div>NIP. ${profil.nip_guru || '-'}</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 1px 8px 1px 0;">Periode</td>
+                    <td style="padding: 1px 6px;">:</td>
+                    <td style="padding: 1px 0;">${periodeText}</td>
+                </tr>
+            </table>
         </div>
         <div class="table-responsive">
             <table border="1" cellspacing="0" cellpadding="4" style="width: 100%; border-collapse: collapse; font-size: 10px;">
-                <thead style="background-color: #fde68a;">
-                    <tr style="text-align: center;">
+                <thead style="background-color: #f8cbad;">
+                    <tr style="text-align: center; vertical-align: middle;">
                         <th>No</th>
-                        <th>Tanggal</th>
-                        <th>Waktu (WITA)</th>
-                        <th>Tempat</th>
+                        <th>Hari,<br>Tanggal</th>
+                        <th>Waktu<br>(WITA)</th>
+                        <th>Tempat<br>Kegiatan</th>
                         <th>Uraian Kegiatan</th>
-                        <th>Hasil / Output</th>
+                        <th>Catatan/<br>Hasil Kegiatan</th>
                         <th>Refleksi</th>
                         <th>Tindak Lanjut</th>
-                        ${sertakanFoto ? '<th>Dokumentasi</th>' : ''}
+                        ${sertakanFoto ? '<th>Dokumentasi<br>Kegiatan</th>' : ''}
                     </tr>
                 </thead>
                 <tbody>

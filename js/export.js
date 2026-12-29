@@ -138,8 +138,9 @@ async function exportRekapNilaiCSV() {
     const komponenList = (await db.komponen_nilai.where('id_kelas').equals(idKelas).toArray())
         .filter(k => k.id_mapel === idMapel);
 
-    const allNilai = (await db.nilai.where('id_kelas').equals(idKelas).toArray())
-        .filter(n => n.id_mapel === idMapel);
+    const idKomponenSet = new Set(komponenList.map(k => k.id));
+    const allNilai = (await db.nilai.toArray())
+        .filter(n => idKomponenSet.has(n.id_komponen));
 
     const mapNilai = {};
     allNilai.forEach(n => {
