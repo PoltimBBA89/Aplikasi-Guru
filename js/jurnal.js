@@ -1,49 +1,95 @@
-// js/jurnal.js
-// Logika Input, Edit, Absensi Siswa, Kompresi Foto, Riwayat (+ Filter Kelas & Detail S/I/A) & Hapus Jurnal Mengajar
+// js/jurnal.js - Modul Absensi, Jurnal Mengajar & Dokumentasi Foto
 
-let fotoJurnalSementara = '';
+let fotoJurnalBase64 = null;
 
 async function initHalamanJurnal() {
-    const inputTgl = document.getElementById('jurnal-tanggal');
-    const editId = document.getElementById('jurnal-edit-id');
-    if (inputTgl && !inputTgl.value && (!editId || !editId.value)) {
-        inputTgl.value = new Date().toISOString().split('T')[0];
+    const tglInput = document.getElementById('jurnal-tanggal');
+    if (tglInput && !tglInput.value) {
+        tglInput.value = new Date().toISOString().split('T')[0];
     }
 
-    const allKelas = await db.kelas.toArray();
-    const allMapel = await db.mapel.toArray();
+    const daftarKelas = await db.kelas.toArray();
+    const daftarMapel = await db.mapel.toArray();
 
     const selKelas = document.getElementById('jurnal-kelas');
     const selMapel = document.getElementById('jurnal-mapel');
-    const filterKelas = document.getElementById('filter-kelas-jurnal');
+    const selFilterKelas = document.getElementById('filter-kelas-jurnal');
+
+    const prevKelas = selKelas ? selKelas.value : '';
+    const prevMapel = selMapel ? selMapel.value : '';
+    const prevFilter = selFilterKelas ? selFilterKelas.value : '';
 
     if (selKelas) {
-        const val = selKelas.value;
-        selKelas.innerHTML = allKelas.length
-            ? allKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('')
-            : `<option value="">-- Buat kelas dulu --</option>`;
-        if (val && allKelas.some(k => String(k.id) === val)) selKelas.value = val;
-    }
-
-    if (filterKelas) {
-        const valFilter = filterKelas.value;
-        filterKelas.innerHTML = `<option value="">Semua Kelas</option>` +
-            allKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('');
-        if (valFilter && allKelas.some(k => String(k.id) === valFilter)) filterKelas.value = valFilter;
+        selKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+            daftarKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('');
+        if (prevKelas) selKelas.value = prevKelas;
     }
 
     if (selMapel) {
-        const val = selMapel.value;
-        selMapel.innerHTML = allMapel.length
-            ? allMapel.map(m => `<option value="${m.id}">${m.nama_mapel}</option>`).join('')
-            : `<option value="">-- Buat mapel dulu --</option>`;
-        if (val && allMapel.some(m => String(m.id) === val)) selMapel.value = val;
+        selMapel.innerHTML = '<option value="">-- Pilih Mapel --</option>' +
+            daftarMapel.map(m => `<option value="${m.id}">${m.nama_mapel}</option>`).join('');
+        if (prevMapel) selMapel.value = prevMapel;
     }
 
-    if (!editId || !editId.value) {
-        await muatSiswaUntukAbsen();
+    if (selFilterKelas) {
+        selFilterKelas.innerHTML = '<option value="">Semua Kelas</option>' +
+            daftarKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('');
+        if (prevFilter) selFilterKelas.value = prevFilter;
     }
+
+    await muatSiswaUntukAbsen();
     await loadRiwayatJurnal();
+}
+
+async function muatSiswaUntukAbsen(dataAbsensiLama = null) {
+    const kelasId = Number(document.getElementById('jurnal-kelas').value);
+    const container = document.getElementById('list-absen-siswa');
+    const badgeJumlah = document.getElementById('absen-info-jumlah');
+
+    if (!kelasId) {
+        container.innerHTML = '<div class="text-muted small text-center py-3">Pilih kelas terlebih dahulu untuk menampilkan daftar siswa.</div>';
+        badgeJumlah.textContent = '-';
+        return;
+    }
+
+    const siswaList = await db.siswa.where('kelas_id').equals(kelasId).sortBy('nama');
+    badgeJumlah.textContent = `${siswaList.length} siswa`;
+
+    if (siswaList.length === 0) {
+        container.innerHTML = '<div class="text-muted small text-center py-3">Belum ada siswa di kelas ini. Tambahkan di menu Data → Siswa.</div>';
+        return;
+    }
+
+    const mapAbsen = {};
+    if (Array.isArray(dataAbsensiLama)) {
+        dataAbsensiLama.forEach(a => {
+            mapAbsen[a.siswa_id] = a.status;
+        });
+    }
+
+    container.innerHTML = siswaList.map((s, idx) => {
+        const statusAktif = mapAbsen[s.id] || 'H';
+        return `
+        <div class="d-flex align-items-center justify-content-between py-2 border-bottom absen-row" data-siswa-id="${s.id}">
+            <div class="me-2" style="min-width: 0;">
+                <div class="small fw-semibold text-truncate">${idx + 1}. ${s.nama}</div>
+                <div class="text-muted" style="font-size: 0.7rem;">${s.nis || '-'} • ${s.jk || 'L'}</div>
+            </div>
+            <div class="btn-group btn-group-sm flex-shrink-0" role="group">
+                <input type="radio" class="btn-check" name="absen_${s.id}" id="absen_${s.id}_H" value="H" ${statusAktif === 'H' ? 'checked' : ''}>
+                <label class="btn btn-outline-success py-0 px-2" for="absen_${s.id}_H">H</label>
+
+                <input type="radio" class="btn-check" name="absen_${s.id}" id="absen_${s.id}_S" value="S" ${statusAktif === 'S' ? 'checked' : ''}>
+                <label class="btn btn-outline-warning py-0 px-2" for="absen_${s.id}_S">S</label>
+
+                <input type="radio" class="btn-check" name="absen_${s.id}" id="absen_${s.id}_I" value="I" ${statusAktif === 'I' ? 'checked' : ''}>
+                <label class="btn btn-outline-info py-0 px-2" for="absen_${s.id}_I">I</label>
+
+                <input type="radio" class="btn-check" name="absen_${s.id}" id="absen_${s.id}_A" value="A" ${statusAktif === 'A' ? 'checked' : ''}>
+                <label class="btn btn-outline-danger py-0 px-2" for="absen_${s.id}_A">A</label>
+            </div>
+        </div>`;
+    }).join('');
 }
 
 function prosesFotoDokumentasi(event) {
@@ -51,30 +97,34 @@ function prosesFotoDokumentasi(event) {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = function (e) {
+    reader.onload = e => {
         const img = new Image();
-        img.onload = function () {
-            const canvas = document.createElement('canvas');
-            const maxWidth = 800;
+        img.onload = () => {
+            const maxDim = 900;
             let width = img.width;
             let height = img.height;
 
-            if (width > maxWidth) {
-                height = Math.round((height * maxWidth) / width);
-                width = maxWidth;
+            if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                    height = Math.round((height * maxDim) / width);
+                    width = maxDim;
+                } else {
+                    width = Math.round((width * maxDim) / height);
+                    height = maxDim;
+                }
             }
 
+            const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
 
-            fotoJurnalSementara = canvas.toDataURL('image/jpeg', 0.65);
-
-            const wrap = document.getElementById('jurnal-foto-wrap');
+            fotoJurnalBase64 = canvas.toDataURL('image/jpeg', 0.65);
             const preview = document.getElementById('jurnal-foto-preview');
+            const wrap = document.getElementById('jurnal-foto-wrap');
             if (preview && wrap) {
-                preview.src = fotoJurnalSementara;
+                preview.src = fotoJurnalBase64;
                 wrap.classList.remove('d-none');
             }
         };
@@ -84,180 +134,139 @@ function prosesFotoDokumentasi(event) {
 }
 
 function hapusFotoSementara() {
-    fotoJurnalSementara = '';
-    const inputFile = document.getElementById('jurnal-foto');
-    const wrap = document.getElementById('jurnal-foto-wrap');
+    fotoJurnalBase64 = null;
+    const f1 = document.getElementById('jurnal-foto');
+    const f2 = document.getElementById('jurnal-foto-kamera');
     const preview = document.getElementById('jurnal-foto-preview');
-    if (inputFile) inputFile.value = '';
+    const wrap = document.getElementById('jurnal-foto-wrap');
+    if (f1) f1.value = '';
+    if (f2) f2.value = '';
     if (preview) preview.src = '';
     if (wrap) wrap.classList.add('d-none');
-}
-
-async function muatSiswaUntukAbsen(mapStatusLama = null) {
-    const idKelas = Number(document.getElementById('jurnal-kelas')?.value);
-    const container = document.getElementById('list-absen-siswa');
-    const infoLabel = document.getElementById('absen-info-jumlah');
-    if (!container) return;
-
-    if (!idKelas) {
-        container.innerHTML = `<div class="text-center text-muted small py-2">Pilih kelas terlebih dahulu.</div>`;
-        if (infoLabel) infoLabel.textContent = '0 siswa';
-        return;
-    }
-
-    const siswaList = await db.siswa.where('id_kelas').equals(idKelas).toArray();
-    siswaList.sort((a, b) => a.nama_siswa.localeCompare(b.nama_siswa));
-
-    if (infoLabel) infoLabel.textContent = `${siswaList.length} siswa`;
-
-    if (siswaList.length === 0) {
-        container.innerHTML = `<div class="text-center text-muted small py-2">Belum ada siswa di kelas ini. Tambahkan di menu Data → Siswa.</div>`;
-        return;
-    }
-
-    container.innerHTML = siswaList.map((s, i) => {
-        const st = mapStatusLama && mapStatusLama[s.id] ? mapStatusLama[s.id] : 'H';
-        return `
-            <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
-                <div class="small lh-sm">
-                    <div class="fw-semibold">${i + 1}. ${s.nama_siswa}</div>
-                    <small class="text-muted">${s.nis || s.nisn || '-'}</small>
-                </div>
-                <div class="btn-group btn-group-sm" role="group">
-                    <input type="radio" class="btn-check" name="absen_${s.id}" id="abs_${s.id}_H" value="H" ${st === 'H' ? 'checked' : ''}>
-                    <label class="btn btn-outline-success py-0 px-2" for="abs_${s.id}_H">H</label>
-
-                    <input type="radio" class="btn-check" name="absen_${s.id}" id="abs_${s.id}_S" value="S" ${st === 'S' ? 'checked' : ''}>
-                    <label class="btn btn-outline-warning py-0 px-2" for="abs_${s.id}_S">S</label>
-
-                    <input type="radio" class="btn-check" name="absen_${s.id}" id="abs_${s.id}_I" value="I" ${st === 'I' ? 'checked' : ''}>
-                    <label class="btn btn-outline-info py-0 px-2" for="abs_${s.id}_I">I</label>
-
-                    <input type="radio" class="btn-check" name="absen_${s.id}" id="abs_${s.id}_A" value="A" ${st === 'A' ? 'checked' : ''}>
-                    <label class="btn btn-outline-danger py-0 px-2" for="abs_${s.id}_A">A</label>
-                </div>
-            </div>
-        `;
-    }).join('');
 }
 
 async function simpanJurnalDanAbsen(event) {
     event.preventDefault();
 
-    const editIdEl = document.getElementById('jurnal-edit-id');
-    const editId = editIdEl ? Number(editIdEl.value) : 0;
-
-    const idKelas = Number(document.getElementById('jurnal-kelas').value);
-    const idMapel = Number(document.getElementById('jurnal-mapel').value);
+    const editId = document.getElementById('jurnal-edit-id').value;
     const tanggal = document.getElementById('jurnal-tanggal').value;
+    const kelasId = Number(document.getElementById('jurnal-kelas').value);
+    const mapelId = Number(document.getElementById('jurnal-mapel').value);
+    const tujuanPembelajaran = document.getElementById('jurnal-tujuan').value.trim();
     const materi = document.getElementById('jurnal-materi').value.trim();
-    const statusPelaksanaan = document.getElementById('jurnal-status').value;
+    const status = document.getElementById('jurnal-status').value;
     const catatan = document.getElementById('jurnal-catatan').value.trim();
 
-    if (!idKelas || !idMapel || !tanggal || !materi) {
-        alert('Lengkapi Tanggal, Kelas, Mata Pelajaran, dan Materi!');
+    if (!kelasId || !mapelId) {
+        alert('Pilih Kelas dan Mata Pelajaran terlebih dahulu.');
         return;
     }
 
-    const siswaList = await db.siswa.where('id_kelas').equals(idKelas).toArray();
-
-    let idJurnal = editId;
-    const payloadJurnal = {
+    const dataJurnal = {
         tanggal,
-        id_kelas: idKelas,
-        id_mapel: idMapel,
+        kelas_id: kelasId,
+        mapel_id: mapelId,
+        tujuan_pembelajaran: tujuanPembelajaran,
         materi,
-        status_pelaksanaan: statusPelaksanaan,
+        status,
         catatan,
-        dokumentasi: fotoJurnalSementara || ''
+        foto: fotoJurnalBase64 || null
     };
 
-    if (editId) {
-        await db.jurnal.update(editId, payloadJurnal);
-        await db.absensi.where('id_jurnal').equals(editId).delete();
-    } else {
-        idJurnal = await db.jurnal.add(payloadJurnal);
-    }
+    try {
+        let jurnalId;
+        if (editId) {
+            jurnalId = Number(editId);
+            await db.jurnal.update(jurnalId, dataJurnal);
+            await db.absensi.where('jurnal_id').equals(jurnalId).delete();
+        } else {
+            jurnalId = await db.jurnal.add(dataJurnal);
+        }
 
-    const absenBulk = siswaList.map(s => {
-        const checked = document.querySelector(`input[name="absen_${s.id}"]:checked`);
-        return {
-            id_jurnal: idJurnal,
-            id_kelas: idKelas,
-            id_siswa: s.id,
-            status: checked ? checked.value : 'H'
-        };
-    });
+        const rows = document.querySelectorAll('#list-absen-siswa .absen-row');
+        const absenItems = [];
+        rows.forEach(row => {
+            const siswaId = Number(row.getAttribute('data-siswa-id'));
+            const checked = row.querySelector(`input[name="absen_${siswaId}"]:checked`);
+            const statusAbsen = checked ? checked.value : 'H';
+            absenItems.push({
+                jurnal_id: jurnalId,
+                siswa_id: siswaId,
+                kelas_id: kelasId,
+                tanggal,
+                status: statusAbsen
+            });
+        });
 
-    if (absenBulk.length > 0) {
-        await db.absensi.bulkAdd(absenBulk);
-    }
+        if (absenItems.length > 0) {
+            await db.absensi.bulkAdd(absenItems);
+        }
 
-    if (editId) {
-        alert('Perubahan Jurnal & Absensi berhasil disimpan!');
+        alert(editId ? 'Perubahan jurnal & absensi berhasil disimpan!' : 'Jurnal & absensi berhasil disimpan!');
         batalEditJurnal();
-    } else {
-        alert('Jurnal & Absensi berhasil disimpan!');
-        document.getElementById('jurnal-materi').value = '';
-        document.getElementById('jurnal-catatan').value = '';
-        hapusFotoSementara();
-        await muatSiswaUntukAbsen();
+        await loadRiwayatJurnal();
+        if (typeof loadDashboard === 'function') loadDashboard();
+    } catch (err) {
+        console.error('Gagal menyimpan jurnal:', err);
+        alert('Terjadi kesalahan saat menyimpan data.');
     }
-
-    await loadRiwayatJurnal();
-    if (typeof loadDashboard === 'function') loadDashboard();
 }
 
 async function editJurnal(id) {
     const j = await db.jurnal.get(id);
     if (!j) return;
 
-    const btnInput = document.getElementById('btn-tab-input-jurnal');
-    if (btnInput) new bootstrap.Tab(btnInput).show();
+    const absenList = await db.absensi.where('jurnal_id').equals(id).toArray();
 
     document.getElementById('jurnal-edit-id').value = j.id;
-    document.getElementById('jurnal-tanggal').value = j.tanggal || '';
-    document.getElementById('jurnal-kelas').value = String(j.id_kelas);
-    document.getElementById('jurnal-mapel').value = String(j.id_mapel);
+    document.getElementById('jurnal-tanggal').value = j.tanggal;
+    document.getElementById('jurnal-kelas').value = j.kelas_id;
+    document.getElementById('jurnal-mapel').value = j.mapel_id;
+    document.getElementById('jurnal-tujuan').value = j.tujuan_pembelajaran || '';
     document.getElementById('jurnal-materi').value = j.materi || '';
-    document.getElementById('jurnal-status').value = j.status_pelaksanaan || 'Terlaksana';
+    document.getElementById('jurnal-status').value = j.status || 'Terlaksana';
     document.getElementById('jurnal-catatan').value = j.catatan || '';
 
-    if (j.dokumentasi) {
-        fotoJurnalSementara = j.dokumentasi;
-        document.getElementById('jurnal-foto-preview').src = j.dokumentasi;
+    if (j.foto) {
+        fotoJurnalBase64 = j.foto;
+        document.getElementById('jurnal-foto-preview').src = j.foto;
         document.getElementById('jurnal-foto-wrap').classList.remove('d-none');
     } else {
         hapusFotoSementara();
     }
 
-    const absenLama = await db.absensi.where('id_jurnal').equals(id).toArray();
-    const mapStatus = {};
-    absenLama.forEach(a => {
-        mapStatus[a.id_siswa] = a.status;
-    });
-    await muatSiswaUntukAbsen(mapStatus);
+    await muatSiswaUntukAbsen(absenList);
 
-    document.getElementById('form-jurnal-title').innerHTML = '<i class="bi bi-pencil-square text-primary me-1"></i> Edit Jurnal & Absensi';
+    document.getElementById('form-jurnal-title').innerHTML = '<i class="bi bi-pencil-square text-warning me-1"></i> Edit Jurnal & Absensi';
     document.getElementById('btn-simpan-jurnal').innerHTML = '<i class="bi bi-check-circle me-1"></i> Simpan Perubahan';
-    document.getElementById('btn-simpan-jurnal').classList.replace('btn-primary', 'btn-warning');
     document.getElementById('btn-batal-edit-jurnal').classList.remove('d-none');
 
+    const tabBtn = document.getElementById('btn-tab-input-jurnal');
+    if (tabBtn) new bootstrap.Tab(tabBtn).show();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function batalEditJurnal() {
     document.getElementById('jurnal-edit-id').value = '';
+    document.getElementById('jurnal-tujuan').value = '';
     document.getElementById('jurnal-materi').value = '';
+    document.getElementById('jurnal-status').value = 'Terlaksana';
     document.getElementById('jurnal-catatan').value = '';
     hapusFotoSementara();
 
     document.getElementById('form-jurnal-title').innerHTML = '<i class="bi bi-journal-plus text-primary me-1"></i> Informasi Pertemuan';
     document.getElementById('btn-simpan-jurnal').innerHTML = '<i class="bi bi-save me-1"></i> Simpan Jurnal & Absensi';
-    document.getElementById('btn-simpan-jurnal').classList.replace('btn-warning', 'btn-primary');
     document.getElementById('btn-batal-edit-jurnal').classList.add('d-none');
 
     muatSiswaUntukAbsen();
+}
+
+async function hapusJurnal(id) {
+    if (!confirm('Hapus data jurnal dan absensi pertemuan ini?')) return;
+    await db.absensi.where('jurnal_id').equals(id).delete();
+    await db.jurnal.delete(id);
+    await loadRiwayatJurnal();
+    if (typeof loadDashboard === 'function') loadDashboard();
 }
 
 function resetFilterKelasJurnal() {
@@ -268,110 +277,80 @@ function resetFilterKelasJurnal() {
 
 async function loadRiwayatJurnal() {
     const container = document.getElementById('list-riwayat-jurnal');
-    const infoCount = document.getElementById('count-riwayat-jurnal');
+    const countLabel = document.getElementById('count-riwayat-jurnal');
     if (!container) return;
 
-    const allKelas = await db.kelas.toArray();
-    const filterKelasEl = document.getElementById('filter-kelas-jurnal');
+    const filterKelas = document.getElementById('filter-kelas-jurnal')?.value || '';
 
-    // Sinkronkan pilihan kelas di filter jika ada kelas baru
-    if (filterKelasEl) {
-        const valSekarang = filterKelasEl.value;
-        filterKelasEl.innerHTML = `<option value="">Semua Kelas</option>` +
-            allKelas.map(k => `<option value="${k.id}">${k.nama_kelas}</option>`).join('');
-        if (valSekarang && allKelas.some(k => String(k.id) === valSekarang)) {
-            filterKelasEl.value = valSekarang;
-        }
+    const [semuaJurnal, semuaKelas, semuaMapel, semuaSiswa, semuaAbsen] = await Promise.all([
+        db.jurnal.toArray(),
+        db.kelas.toArray(),
+        db.mapel.toArray(),
+        db.siswa.toArray(),
+        db.absensi.toArray()
+    ]);
+
+    const mapKelas = Object.fromEntries(semuaKelas.map(k => [k.id, k.nama_kelas]));
+    const mapMapel = Object.fromEntries(semuaMapel.map(m => [m.id, m.nama_mapel]));
+    const mapSiswa = Object.fromEntries(semuaSiswa.map(s => [s.id, s.nama]));
+
+    let filtered = semuaJurnal;
+    if (filterKelas) {
+        filtered = filtered.filter(j => String(j.kelas_id) === String(filterKelas));
     }
 
-    const filterKelasId = filterKelasEl?.value ? Number(filterKelasEl.value) : 0;
+    filtered.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.id - a.id);
 
-    let list = await db.jurnal.toArray();
-    if (filterKelasId) {
-        list = list.filter(j => j.id_kelas === filterKelasId);
-    }
-    list.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.id - a.id);
+    if (countLabel) countLabel.textContent = `${filtered.length} data`;
 
-    if (infoCount) infoCount.textContent = `${list.length} data`;
-
-    if (list.length === 0) {
-        const pesan = filterKelasId
-            ? 'Belum ada riwayat jurnal untuk kelas yang dipilih.'
-            : 'Belum ada riwayat jurnal mengajar.';
-        container.innerHTML = `<div class="text-center text-muted small py-3">${pesan}</div>`;
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="text-muted small text-center py-3">Belum ada riwayat jurnal mengajar.</div>';
         return;
     }
 
-    const allMapel = await db.mapel.toArray();
-    const allSiswa = await db.siswa.toArray();
-    const mapKelas = Object.fromEntries(allKelas.map(k => [k.id, k.nama_kelas]));
-    const mapMapel = Object.fromEntries(allMapel.map(m => [m.id, m.nama_mapel]));
-    const mapSiswa = Object.fromEntries(allSiswa.map(s => [s.id, s.nama_siswa]));
+    container.innerHTML = filtered.map(j => {
+        const absenPertemuan = semuaAbsen.filter(a => a.jurnal_id === j.id);
+        const hCount = absenPertemuan.filter(a => a.status === 'H').length;
+        const sList = absenPertemuan.filter(a => a.status === 'S').map(a => mapSiswa[a.siswa_id] || 'Siswa');
+        const iList = absenPertemuan.filter(a => a.status === 'I').map(a => mapSiswa[a.siswa_id] || 'Siswa');
+        const aList = absenPertemuan.filter(a => a.status === 'A').map(a => mapSiswa[a.siswa_id] || 'Siswa');
 
-    const allAbsen = await db.absensi.toArray();
-    const rekap = {};
-    const tidakHadir = {};
-
-    allAbsen.forEach(a => {
-        if (!rekap[a.id_jurnal]) rekap[a.id_jurnal] = { H: 0, S: 0, I: 0, A: 0 };
-        if (!tidakHadir[a.id_jurnal]) tidakHadir[a.id_jurnal] = { S: [], I: [], A: [] };
-
-        if (rekap[a.id_jurnal][a.status] !== undefined) {
-            rekap[a.id_jurnal][a.status]++;
-        }
-        if (['S', 'I', 'A'].includes(a.status)) {
-            tidakHadir[a.id_jurnal][a.status].push(mapSiswa[a.id_siswa] || 'Siswa');
-        }
-    });
-
-    container.innerHTML = list.map(j => {
-        const r = rekap[j.id] || { H: 0, S: 0, I: 0, A: 0 };
-        const th = tidakHadir[j.id] || { S: [], I: [], A: [] };
-
-        let detailAbsenHtml = '';
-        const listBadges = [];
-        if (th.A.length > 0) listBadges.push(`<div class="small text-danger"><b>Alpha (${th.A.length}):</b> ${th.A.join(', ')}</div>`);
-        if (th.S.length > 0) listBadges.push(`<div class="small text-warning-emphasis"><b>Sakit (${th.S.length}):</b> ${th.S.join(', ')}</div>`);
-        if (th.I.length > 0) listBadges.push(`<div class="small text-info-emphasis"><b>Izin (${th.I.length}):</b> ${th.I.join(', ')}</div>`);
-
-        if (listBadges.length > 0) {
-            detailAbsenHtml = `<div class="mt-1 p-2 rounded bg-light border border-light-subtle">${listBadges.join('')}</div>`;
-        } else if (r.H > 0) {
-            detailAbsenHtml = `<div class="small text-success mt-1"><i class="bi bi-check-all"></i> Semua siswa hadir</div>`;
-        }
+        const detailSIA = [];
+        if (sList.length > 0) detailSIA.push(`<div class="text-warning-emphasis" style="font-size:0.75rem;"><strong>Sakit (${sList.length}):</strong> ${sList.join(', ')}</div>`);
+        if (iList.length > 0) detailSIA.push(`<div class="text-info-emphasis" style="font-size:0.75rem;"><strong>Izin (${iList.length}):</strong> ${iList.join(', ')}</div>`);
+        if (aList.length > 0) detailSIA.push(`<div class="text-danger" style="font-size:0.75rem;"><strong>Alpha (${aList.length}):</strong> ${aList.join(', ')}</div>`);
 
         return `
-            <div class="border-bottom py-2">
-                <div class="d-flex justify-content-between align-items-start gap-2">
-                    <div class="flex-grow-1">
-                        <div class="fw-semibold small text-primary">${j.tanggal} • ${mapKelas[j.id_kelas] || '-'} • ${mapMapel[j.id_mapel] || '-'}</div>
-                        <div class="fw-semibold">${j.materi}</div>
-                        <div class="small text-muted">Status: ${j.status_pelaksanaan} • H:${r.H} S:${r.S} I:${r.I} A:${r.A}</div>
-                        ${detailAbsenHtml}
-                        ${j.catatan ? `<div class="small text-muted fst-italic mt-1">Catatan: ${j.catatan}</div>` : ''}
-                        ${j.dokumentasi ? `<img src="${j.dokumentasi}" alt="Dokumentasi" class="img-thumbnail mt-2" style="max-height: 90px; object-fit: cover;">` : ''}
-                    </div>
-                    <div class="d-flex flex-column gap-1">
-                        <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="editJurnal(${j.id})" title="Edit">
-                            <i class="bi bi-pencil"></i>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="hapusJurnal(${j.id})" title="Hapus">
-                            <i class="bi bi-trash"></i>
-                        </button>
+        <div class="border rounded-3 p-2 mb-2 bg-white shadow-sm">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="fw-bold small text-primary">${mapKelas[j.kelas_id] || '-'} • ${mapMapel[j.mapel_id] || '-'}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">
+                        <i class="bi bi-calendar3 me-1"></i>${j.tanggal} • <span class="badge bg-light text-dark border">${j.status || 'Terlaksana'}</span>
                     </div>
                 </div>
+                <div class="btn-group btn-group-sm flex-shrink-0">
+                    <button type="button" class="btn btn-outline-warning py-0 px-2" onclick="editJurnal(${j.id})" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger py-0 px-2" onclick="hapusJurnal(${j.id})" title="Hapus">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
             </div>
-        `;
+            <div class="small mt-2"><strong>TP:</strong> ${j.tujuan_pembelajaran || '-'}</div>
+            <div class="small text-muted"><strong>Materi:</strong> ${j.materi || '-'}</div>
+            ${j.catatan ? `<div class="small text-secondary fst-italic">Catatan: ${j.catatan}</div>` : ''}
+            <div class="mt-2 pt-1 border-top">
+                <div class="d-flex flex-wrap gap-1 mb-1">
+                    <span class="badge bg-success-subtle text-success">H: ${hCount}</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis">S: ${sList.length}</span>
+                    <span class="badge bg-info-subtle text-info-emphasis">I: ${iList.length}</span>
+                    <span class="badge bg-danger-subtle text-danger">A: ${aList.length}</span>
+                </div>
+                ${detailSIA.join('')}
+            </div>
+            ${j.foto ? `<img src="${j.foto}" class="img-fluid rounded border mt-2" style="max-height:130px; object-fit:cover;" alt="Dokumentasi">` : ''}
+        </div>`;
     }).join('');
-}
-
-async function hapusJurnal(id) {
-    if (!confirm('Hapus jurnal beserta data absensi pertemuan ini?')) return;
-    await db.absensi.where('id_jurnal').equals(id).delete();
-    await db.jurnal.delete(id);
-    if (Number(document.getElementById('jurnal-edit-id')?.value) === id) {
-        batalEditJurnal();
-    }
-    await loadRiwayatJurnal();
-    if (typeof loadDashboard === 'function') loadDashboard();
 }
