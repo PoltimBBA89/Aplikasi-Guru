@@ -103,6 +103,10 @@
         }
 
         @media print {
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
             body {
                 background: #ffffff !important;
                 padding: 0 !important;
@@ -113,6 +117,7 @@
             .app-header,
             .bottom-nav,
             .no-print,
+            #banner-notif-jadwal,
             #page-dasbor,
             #page-nilai,
             #page-data,
@@ -421,6 +426,9 @@
                             <span class="input-group-text bg-light"><i class="bi bi-calendar-month"></i></span>
                             <input type="month" id="filter-bulan-asn" class="form-control" onchange="loadRiwayatKegiatanASN()">
                             <button type="button" class="btn btn-outline-secondary" onclick="resetFilterBulanASN()">Semua</button>
+                            <button type="button" class="btn btn-outline-danger" onclick="hapusKegiatanASNPerBulan()" title="Hapus semua riwayat bulan ini">
+                                <i class="bi bi-trash"></i>
+                            </button>
                         </div>
                         <div id="list-riwayat-asn"></div>
                     </div>
@@ -448,11 +456,11 @@
                                 <select id="lap-mapel" class="form-select form-select-sm"></select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small mb-0 text-muted">Dari Tanggal (opsional)</label>
+                                <label class="form-label small mb-0 text-muted">Tanggal Mulai</label>
                                 <input type="date" id="lap-mulai" class="form-control form-control-sm">
                             </div>
                             <div class="col-6">
-                                <label class="form-label small mb-0 text-muted">Sampai Tanggal (opsional)</label>
+                                <label class="form-label small mb-0 text-muted">Tanggal Akhir</label>
                                 <input type="date" id="lap-selesai" class="form-control form-control-sm">
                             </div>
                             <div class="col-12 mt-1" id="wrap-opsi-foto-laporan">
@@ -766,6 +774,11 @@
                         </div>
                     </div>
 
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Kota / Tempat Tanda Tangan Laporan</label>
+                        <input type="text" id="set-tempat-ttd" class="form-control form-control-sm" value="Bombana" placeholder="Contoh: Bombana">
+                    </div>
+
                     <hr class="my-3">
                     <div class="row g-2 mb-3">
                         <div class="col-7">
@@ -794,6 +807,15 @@
                         <input type="file" accept=".json,application/json" class="d-none" onchange="importRestoreJSON(event)">
                     </label>
                 </div>
+            </div>
+
+            <div class="app-card p-3 mt-3">
+                <h6 class="fw-bold mb-2"><i class="bi bi-bell-fill text-warning me-1"></i> Notifikasi Jadwal Mengajar</h6>
+                <p class="text-muted small mb-2">Peringatan akan muncul otomatis <b>2 menit dan 1 menit</b> sebelum jam mengajar dimulai saat aplikasi terbuka atau berjalan di latar belakang.</p>
+                <button type="button" class="btn btn-warning btn-sm w-100 fw-semibold" onclick="aktifkanNotifikasiJadwal()">
+                    <i class="bi bi-bell me-1"></i> Aktifkan Notifikasi Jadwal
+                </button>
+                <small id="status-notif-jadwal" class="text-muted d-block mt-2" style="font-size: 0.72rem;"></small>
             </div>
         </section>
 
@@ -888,6 +910,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             setTimeout(loadDashboard, 150);
+            setTimeout(() => {
+                if (typeof mulaiPengingatJadwal === 'function') mulaiPengingatJadwal();
+            }, 800);
 
             if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
                 navigator.serviceWorker.register('./sw.js')
