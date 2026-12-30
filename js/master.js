@@ -13,12 +13,18 @@ async function loadPengaturan() {
     document.getElementById('set-ks-nama').value = profil.nama_ks || '';
     document.getElementById('set-ks-nip').value = profil.nip_ks || '';
     document.getElementById('set-ks-pangkat').value = profil.pangkat_ks || '';
+    const elTempat = document.getElementById('set-tempat-ttd');
+    if (elTempat) elTempat.value = profil.tempat_ttd || 'Bombana';
     document.getElementById('set-ta').value = profil.tahun_ajaran || '2026/2027';
     document.getElementById('set-semester').value = profil.semester || 'Ganjil';
+    if (typeof updateStatusTombolNotifikasi === 'function') {
+        updateStatusTombolNotifikasi();
+    }
 }
 
 async function simpanPengaturan(event) {
     event.preventDefault();
+    const elTempat = document.getElementById('set-tempat-ttd');
     await db.pengaturan.put({
         key: 'profil',
         nama_sekolah: document.getElementById('set-sekolah').value.trim(),
@@ -27,6 +33,7 @@ async function simpanPengaturan(event) {
         nama_ks: document.getElementById('set-ks-nama').value.trim(),
         nip_ks: document.getElementById('set-ks-nip').value.trim(),
         pangkat_ks: document.getElementById('set-ks-pangkat').value.trim(),
+        tempat_ttd: (elTempat?.value.trim() || 'Bombana'),
         tahun_ajaran: document.getElementById('set-ta').value.trim(),
         semester: document.getElementById('set-semester').value
     });
@@ -84,20 +91,63 @@ async function tambahKelas(event) {
 }
 
 async function hapusKelas(id) {
-    const jumlahSiswa = await db.siswa.where('id_kelas').equals(id).count();
-    const pesan = jumlahSiswa > 0
-        ? `Hapus kelas ini beserta ${jumlahSiswa} data siswa di dalamnya? Tindakan ini tidak dapat dibatalkan.`
+    const [
+        jumlahSiswa,
+        jumlahJadwal,
+        jumlahJurnal,
+        jumlahAbsensi,
+        jumlahKomponen,
+        jumlahNilai
+    ] = await Promise.all([
+        db.siswa.where('id_kelas').equals(id).count(),
+        db.jadwal.where('id_kelas').equals(id).count(),
+        db.jurnal.where('id_kelas').equals(id).count(),
+        db.absensi.where('id_kelas').equals(id).count(),
+        db.komponen_nilai.where('id_kelas').equals(id).count(),
+        db.nilai.where('id_kelas').equals(id).count()
+    ]);
+
+    const rincian = [
+        jumlahSiswa ? `${jumlahSiswa} siswa` : null,
+        jumlahJadwal ? `${jumlahJadwal} jadwal` : null,
+        jumlahJurnal ? `${jumlahJurnal} jurnal` : null,
+        jumlahAbsensi ? `${jumlahAbsensi} absensi` : null,
+        jumlahKomponen ? `${jumlahKomponen} komponen nilai` : null,
+        jumlahNilai ? `${jumlahNilai} nilai` : null
+    ].filter(Boolean);
+
+    const pesan = rincian.length > 0
+        ? `Hapus kelas ini beserta seluruh data terkait (${rincian.join(', ')})? Tindakan ini tidak dapat dibatalkan.`
         : 'Hapus kelas ini?';
 
     if (!confirm(pesan)) return;
 
-    // Hapus semua siswa yang berada di kelas ini terlebih dahulu
-    await db.siswa.where('id_kelas').equals(id).delete();
-    // Hapus data kelas
-    await db.kelas.delete(id);
+    await db.transaction(
+        'rw',
+        db.kelas,
+        db.siswa,
+        db.jadwal,
+        db.jurnal,
+        db.absensi,
+        db.komponen_nilai,
+        db.nilai,
+        async () => {
+            await db.nilai.where('id_kelas').equals(id).delete();
+            await db.komponen_nilai.where('id_kelas').equals(id).delete();
+            await db.absensi.where('id_kelas').equals(id).delete();
+            await db.jurnal.where('id_kelas').equals(id).delete();
+            await db.jadwal.where('id_kelas').equals(id).delete();
+            await db.siswa.where('id_kelas').equals(id).delete();
+            await db.kelas.delete(id);
+        }
+    );
 
     await loadKelas();
     await loadSiswa();
+    if (typeof loadJadwal === 'function') await loadJadwal();
+    if (typeof loadRiwayatJurnal === 'function') await loadRiwayatJurnal();
+    if (typeof loadKomponenNilai === 'function') await loadKomponenNilai();
+    if (typeof loadRekapNilai === 'function') await loadRekapNilai();
     await loadDashboard();
 }
 

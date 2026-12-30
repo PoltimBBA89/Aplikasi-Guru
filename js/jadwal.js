@@ -1,5 +1,5 @@
 // js/jadwal.js
-// Logika untuk Manajemen Jadwal Mengajar (Tambah, Edit, Hapus) & Tampilan Jadwal Hari Ini di Dasbor
+// Logika untuk Manajemen Jadwal Mengajar (Tambah, Edit, Hapus), Jadwal Hari Ini & Notifikasi Pengingat
 
 const urutanHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -55,11 +55,9 @@ async function simpanJadwal(event) {
     };
 
     if (editId) {
-        // Mode Edit: Perbarui data yang ada
         await db.jadwal.update(Number(editId), dataJadwal);
         batalEditJadwal();
     } else {
-        // Mode Tambah Baru
         await db.jadwal.add(dataJadwal);
         document.getElementById('jadwal-jam-ke').value = '';
     }
@@ -83,13 +81,11 @@ async function editJadwal(id) {
     document.getElementById('jadwal-kelas').value = j.id_kelas;
     document.getElementById('jadwal-mapel').value = j.id_mapel;
 
-    // Ubah tampilan judul & tombol form menjadi mode Edit
     document.getElementById('form-jadwal-title').innerHTML = `<i class="bi bi-pencil-square text-warning me-1"></i> Edit Jadwal Mengajar`;
     document.getElementById('btn-simpan-jadwal').innerHTML = `<i class="bi bi-check-circle me-1"></i> Simpan Perubahan`;
     document.getElementById('btn-simpan-jadwal').classList.replace('btn-primary', 'btn-warning');
     document.getElementById('btn-batal-edit-jadwal').classList.remove('d-none');
 
-    // Scroll halus ke atas agar form langsung terlihat di layar HP
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -120,7 +116,6 @@ async function loadJadwal() {
         ? await db.jadwal.where('hari').equals(filterHari).toArray()
         : await db.jadwal.toArray();
 
-    // Urutkan berdasarkan urutan hari lalu jam mulai
     list.sort((a, b) => {
         const diffHari = urutanHari.indexOf(a.hari) - urutanHari.indexOf(b.hari);
         if (diffHari !== 0) return diffHari;
@@ -219,4 +214,125 @@ async function loadJadwalHariIni() {
             </div>
         </div>
     `).join('');
+}
+
+// ========================
+// NOTIFIKASI PENGINGAT JADWAL (2 MENIT & 1 MENIT SEBELUM MULAI)
+// ========================
+function updateStatusTombolNotifikasi() {
+    const label = document.getElementById('status-notif-jadwal');
+    if (!label) return;
+    if (!('Notification' in window)) {
+        label.textContent = 'Browser ini tidak mendukung notifikasi sistem (banner dalam aplikasi tetap aktif).';
+        return;
+    }
+    if (Notification.permission === 'granted') {
+        label.innerHTML = '<span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>Notifikasi HP aktif</span> (pengingat 2 menit & 1 menit sebelum jadwal).';
+    } else if (Notification.permission === 'denied') {
+        label.innerHTML = '<span class="text-danger">Izin notifikasi diblokir di pengaturan browser HP.</span>';
+    } else {
+        label.textContent = 'Notifikasi HP belum diaktifkan. Tekan tombol di atas untuk mengaktifkan.';
+    }
+}
+
+async function aktifkanNotifikasiJadwal() {
+    if (!('Notification' in window)) {
+        alert('Browser Anda tidak mendukung notifikasi sistem, namun peringatan banner dalam aplikasi tetap berjalan.');
+        return;
+    }
+    const hasil = await Notification.requestPermission();
+    updateStatusTombolNotifikasi();
+    if (hasil === 'granted') {
+        bunyikanPengingat();
+        tampilkanNotifikasiSistem('SiAjar KM', 'Pengingat jadwal mengajar (2 menit & 1 menit sebelumnya) sudah aktif.');
+    }
+}
+
+function bunyikanPengingat() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+    } catch (_) {}
+}
+
+function tampilkanNotifikasiSistem(judul, pesan) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => {
+                reg.showNotification(judul, { body: pesan, tag: judul + pesan });
+            }).catch(() => {
+                new Notification(judul, { body: pesan });
+            });
+        } else {
+            new Notification(judul, { body: pesan });
+        }
+    }
+
+    // Banner peringatan di dalam aplikasi
+    let banner = document.getElementById('banner-notif-jadwal');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'banner-notif-jadwal';
+        banner.className = 'alert alert-warning shadow position-fixed start-50 translate-middle-x m-0 px-3 py-2 small';
+        banner.style.cssText = 'top: 68px; z-index: 2000; width: calc(100% - 24px); max-width: 680px;';
+        document.body.appendChild(banner);
+    }
+    banner.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div><i class="bi bi-bell-fill text-warning me-1"></i><strong>${judul}:</strong> ${pesan}</div>
+            <button type="button" class="btn-close btn-sm" onclick="this.closest('#banner-notif-jadwal').remove()"></button>
+        </div>
+    `;
+}
+
+async function cekPengingatJadwal() {
+    const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const now = new Date();
+    const hariIni = namaHari[now.getDay()];
+    if (hariIni === 'Minggu') return;
+
+    const menitSekarang = now.getHours() * 60 + now.getMinutes();
+    const tglKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    const jadwalHariIni = await db.jadwal.where('hari').equals(hariIni).toArray();
+    if (jadwalHariIni.length === 0) return;
+
+    const [allKelas, allMapel] = await Promise.all([db.kelas.toArray(), db.mapel.toArray()]);
+    const kelasMap = Object.fromEntries(allKelas.map(k => [k.id, k.nama_kelas]));
+    const mapelMap = Object.fromEntries(allMapel.map(m => [m.id, m.nama_mapel]));
+
+    for (const j of jadwalHariIni) {
+        if (!j.jam_mulai || !j.jam_mulai.includes(':')) continue;
+        const [h, m] = j.jam_mulai.split(':').map(Number);
+        const selisihMenit = (h * 60 + m) - menitSekarang;
+
+        if (selisihMenit === 2 || selisihMenit === 1) {
+            const storageKey = `notif_jadwal_${tglKey}_${j.id}_m${selisihMenit}`;
+            if (localStorage.getItem(storageKey)) continue;
+            localStorage.setItem(storageKey, '1');
+
+            const namaKelas = kelasMap[j.id_kelas] || 'Kelas';
+            const namaMapel = mapelMap[j.id_mapel] || 'Mapel';
+            const judul = `Jadwal Mengajar ${selisihMenit} Menit Lagi`;
+            const pesan = `${namaMapel} di ${namaKelas} mulai pukul ${j.jam_mulai} WITA.`;
+
+            bunyikanPengingat();
+            tampilkanNotifikasiSistem(judul, pesan);
+        }
+    }
+}
+
+function mulaiPengingatJadwal() {
+    cekPengingatJadwal();
+    setInterval(cekPengingatJadwal, 15000);
 }

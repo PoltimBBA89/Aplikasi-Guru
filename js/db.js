@@ -42,6 +42,7 @@ db.on('populate', () => {
         nama_ks: '',
         nip_ks: '',
         pangkat_ks: '',
+        tempat_ttd: 'Bombana',
         tahun_ajaran: '2026/2027',
         semester: 'Ganjil'
     });

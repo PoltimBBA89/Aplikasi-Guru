@@ -1,5 +1,5 @@
 // js/kegiatan_asn.js
-// Logika Input, Edit, Kompresi Foto, Riwayat (+ Filter Bulan) & Hapus Jurnal Kegiatan Harian ASN
+// Logika Input, Edit, Kompresi Foto, Riwayat (+ Filter & Hapus per Bulan) & Hapus Jurnal Kegiatan Harian ASN
 
 let fotoAsnSementara = '';
 
@@ -7,7 +7,11 @@ function initHalamanKegiatanASN() {
     const inputTgl = document.getElementById('asn-tanggal');
     const editId = document.getElementById('asn-edit-id');
     if (inputTgl && !inputTgl.value && (!editId || !editId.value)) {
-        inputTgl.value = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        inputTgl.value = `${yyyy}-${mm}-${dd}`;
     }
     loadRiwayatKegiatanASN();
 }
@@ -52,9 +56,11 @@ function prosesFotoKegiatanASN(event) {
 function hapusFotoAsnSementara() {
     fotoAsnSementara = '';
     const inputFile = document.getElementById('asn-foto');
+    const inputKamera = document.getElementById('asn-foto-kamera');
     const wrap = document.getElementById('asn-foto-wrap');
     const preview = document.getElementById('asn-foto-preview');
     if (inputFile) inputFile.value = '';
+    if (inputKamera) inputKamera.value = '';
     if (preview) preview.src = '';
     if (wrap) wrap.classList.add('d-none');
 }
@@ -159,6 +165,41 @@ function resetFilterBulanASN() {
     const input = document.getElementById('filter-bulan-asn');
     if (input) input.value = '';
     loadRiwayatKegiatanASN();
+}
+
+async function hapusKegiatanASNPerBulan() {
+    const bulanInput = document.getElementById('filter-bulan-asn')?.value || '';
+    if (!bulanInput) {
+        alert('Pilih bulan terlebih dahulu pada kolom filter di atas sebelum menghapus per bulan.');
+        return;
+    }
+
+    const allData = await db.kegiatan_asn.toArray();
+    const target = allData.filter(k => (k.tanggal || '').startsWith(bulanInput));
+
+    if (target.length === 0) {
+        alert('Tidak ada data kegiatan ASN pada bulan yang dipilih.');
+        return;
+    }
+
+    const [tahun, bulan] = bulanInput.split('-');
+    const namaBulan = new Date(Number(tahun), Number(bulan) - 1, 1)
+        .toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+    if (!confirm(`Hapus semua (${target.length}) riwayat kegiatan ASN pada bulan ${namaBulan}? Tindakan ini tidak dapat dibatalkan.`)) {
+        return;
+    }
+
+    const ids = target.map(k => k.id);
+    await db.kegiatan_asn.bulkDelete(ids);
+
+    const editId = Number(document.getElementById('asn-edit-id')?.value || 0);
+    if (editId && ids.includes(editId)) {
+        batalEditKegiatanASN();
+    }
+
+    alert(`${target.length} riwayat kegiatan ASN bulan ${namaBulan} berhasil dihapus.`);
+    await loadRiwayatKegiatanASN();
 }
 
 async function loadRiwayatKegiatanASN() {

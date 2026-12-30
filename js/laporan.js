@@ -99,10 +99,11 @@ function formatTanggalSingkat(tglStr) {
     return `${parts[2]}/${parts[1]}/${yy}`;
 }
 
-function buatBlokTandaTangan(profil) {
+function buatBlokTandaTangan(profil, jabatanGuru = 'Guru Mata Pelajaran') {
     const tglCetak = new Date().toLocaleDateString('id-ID', {
         day: 'numeric', month: 'long', year: 'numeric'
     });
+    const tempatTtd = (profil?.tempat_ttd || 'Bombana').trim();
     const ksNama = profil?.nama_ks || '_________________________';
     const ksNip = profil?.nip_ks ? `NIP. ${profil.nip_ks}` : 'NIP. -';
     const ksPangkat = profil?.pangkat_ks || '';
@@ -120,8 +121,8 @@ function buatBlokTandaTangan(profil) {
             <div>${ksNip}</div>
         </div>
         <div style="width: 45%; text-align: center;">
-            <div>${tglCetak}</div>
-            <div>Guru Mata Pelajaran</div>
+            <div>${tempatTtd}, ${tglCetak}</div>
+            <div>${jabatanGuru}</div>
             <div style="height: 55px;"></div>
             <div style="font-weight: bold; text-decoration: underline;">${guruNama}</div>
             <div>${guruNip}</div>
@@ -210,7 +211,7 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
             </div>
             <div style="text-align: right;">
                 <strong>Kelas:</strong> ${kelasId ? (mapKelas[kelasId] || '-') : 'Semua Kelas'}<br>
-                <strong>Mapel:</strong> ${mapelId ? (mapMapel[mapelId] || '-') : 'Semua Mapel'}
+                <strong>Mapel:</strong> ${mapMapel[mapelId] ? mapMapel[mapelId] : 'Semua Mapel'}
             </div>
         </div>
         <div class="table-responsive">
@@ -234,7 +235,7 @@ async function renderLaporanJurnal(profil, kelasId, mapelId, tglMulai, tglSelesa
                 </tbody>
             </table>
         </div>
-        ${buatBlokTandaTangan(profil)}
+        ${buatBlokTandaTangan(profil, 'Guru Mata Pelajaran')}
     </div>`;
 }
 
@@ -328,7 +329,7 @@ async function renderLaporanRekapAbsen(profil, kelasId, mapelId, tglMulai, tglSe
                 </tbody>
             </table>
         </div>
-        ${buatBlokTandaTangan(profil)}
+        ${buatBlokTandaTangan(profil, 'Guru Mata Pelajaran')}
     </div>`;
 }
 
@@ -411,7 +412,7 @@ async function renderLaporanASN(profil, tglMulai, tglSelesai, sertakanFoto) {
                 </tbody>
             </table>
         </div>
-        ${buatBlokTandaTangan(profil)}
+        ${buatBlokTandaTangan(profil, 'Guru yang Membuat Laporan')}
     </div>`;
 }
 

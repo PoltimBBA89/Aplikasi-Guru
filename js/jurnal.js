@@ -5,7 +5,11 @@ let fotoJurnalBase64 = null;
 async function initHalamanJurnal() {
     const tglInput = document.getElementById('jurnal-tanggal');
     if (tglInput && !tglInput.value) {
-        tglInput.value = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        tglInput.value = `${yyyy}-${mm}-${dd}`;
     }
 
     const daftarKelas = await db.kelas.toArray();
@@ -37,8 +41,42 @@ async function initHalamanJurnal() {
         if (prevFilter) selFilterKelas.value = prevFilter;
     }
 
+    // Auto-isi Kelas & Mapel sesuai jadwal mengajar yang sedang berlangsung (jika bukan mode Edit)
+    const editId = document.getElementById('jurnal-edit-id')?.value;
+    if (!editId) {
+        await isiOtomatisDariJadwalSekarang();
+    }
+
     await muatSiswaUntukAbsen();
     await loadRiwayatJurnal();
+}
+
+async function isiOtomatisDariJadwalSekarang() {
+    const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const now = new Date();
+    const hariIni = namaHari[now.getDay()];
+    if (hariIni === 'Minggu') return;
+
+    const menitSekarang = now.getHours() * 60 + now.getMinutes();
+    const keMenit = str => {
+        if (!str || !str.includes(':')) return -1;
+        const [h, m] = str.split(':').map(Number);
+        return h * 60 + m;
+    };
+
+    const jadwalHariIni = await db.jadwal.where('hari').equals(hariIni).toArray();
+    const jadwalAktif = jadwalHariIni.find(j => {
+        const mulai = keMenit(j.jam_mulai);
+        const selesai = keMenit(j.jam_selesai);
+        return mulai >= 0 && selesai >= 0 && menitSekarang >= mulai && menitSekarang <= selesai;
+    });
+
+    if (!jadwalAktif) return;
+
+    const selKelas = document.getElementById('jurnal-kelas');
+    const selMapel = document.getElementById('jurnal-mapel');
+    if (selKelas) selKelas.value = String(jadwalAktif.id_kelas);
+    if (selMapel) selMapel.value = String(jadwalAktif.id_mapel);
 }
 
 async function muatSiswaUntukAbsen(dataAbsensiLama = null) {
